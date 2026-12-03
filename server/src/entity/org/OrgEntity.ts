@@ -8,6 +8,7 @@ import { DataTypes } from 'sequelize';
 import type { UUID, JsonObject, EntityMetadata } from 'common/types/index.ts';
 import type { AuthProviderType } from 'server/src/auth/index.ts';
 import { LinkedOrgsEntity } from 'server/src/entity/linked_orgs/LinkedOrgsEntity.ts';
+import { TeamsLinkedOrgEntity } from 'server/src/entity/teams_linked_org/TeamsLinkedOrgEntity.ts';
 import { asSlackBotUserAuthData } from 'server/src/slack/types.ts';
 import type { SlackBotCredentials } from 'server/src/slack/util.ts';
 
@@ -48,7 +49,7 @@ export class OrgEntity extends Model<
   externalID!: string; // provider-specific id
 
   @Column({
-    type: DataTypes.ENUM('slack', 'platform'),
+    type: DataTypes.ENUM('slack', 'platform', 'teams'),
     unique: 'AppExternalIDUniqueness',
   })
   externalProvider!: AuthProviderType; // the provider this org originated from
@@ -112,5 +113,38 @@ export class OrgEntity extends Model<
     }
 
     return null;
+  }
+
+  public async loadLinkedTeamsOrg(): Promise<OrgEntity | null> {
+    if (this.externalProvider === 'teams') {
+      return this;
+    }
+    if (this.externalProvider !== 'platform') {
+      return null;
+    }
+    const link = await TeamsLinkedOrgEntity.findOne({
+      where: { sourceOrgID: this.id },
+    });
+    if (!link) {
+      return null;
+    }
+    return await OrgEntity.findByPk(link.teamsOrgID);
+  }
+
+  public async getTeamsAuthData(): Promise<{
+    tenantID: string;
+    refreshToken: string;
+  } | null> {
+    const teamsOrg = await this.loadLinkedTeamsOrg();
+    const data = teamsOrg?.externalAuthData;
+    if (!data) {
+      return null;
+    }
+    const tenantID = data['tenant_id'];
+    const refreshToken = data['refresh_token'];
+    if (typeof tenantID !== 'string' || typeof refreshToken !== 'string') {
+      return null;
+    }
+    return { tenantID, refreshToken };
   }
 }

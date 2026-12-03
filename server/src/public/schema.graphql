@@ -67,6 +67,8 @@ type Query {
     after: UUID
     limit: Int
   ): OrgMembersResult!
+  teamsChannels: [TeamsChannel!]!
+  teamsConnection: TeamsConnection!
 }
 
 type Mutation {
@@ -197,6 +199,11 @@ type Mutation {
     input: CreateThreadInput!
     _externalOrgID: String
   ): SuccessResult!
+  addThreadToTeamsChannel(
+    teamID: String!
+    channelID: String!
+    threadID: String!
+  ): SuccessResult!
 }
 
 type Subscription {
@@ -235,4 +242,15 @@ type Subscription {
   ): NotificationSummary!
   orgMembersByExternalIDUpdated(externalOrgID: String!): OrgMemberEvent!
   slackConnectedLiveQuery(orgID: UUID!): SlackConnectedResult!
+}
+
+type TeamsChannel {
+  teamID: String!
+  channelID: String!
+  name: String!
+  added: Boolean!
+}
+
+type TeamsConnection {
+  connected: Boolean!
 }

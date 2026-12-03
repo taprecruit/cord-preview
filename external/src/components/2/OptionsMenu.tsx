@@ -6,6 +6,7 @@ import { useCordTranslation } from '@cord-sdk/react';
 import { ThreadActions } from 'external/src/components/2/ThreadActions.tsx';
 import type { UUID } from 'common/types/index.ts';
 import { SlackChannelSelectMenu2 } from 'external/src/components/2/SlackChannelSelectMenu2.tsx';
+import { TeamsChannelSelect2 } from 'external/src/components/2/TeamsChannelSelect2.tsx';
 import { Box2 } from 'external/src/components/ui2/Box2.tsx';
 import { BoxWithPopper2 } from 'external/src/components/ui2/BoxWithPopper2.tsx';
 import { ShareToEmailMenu2 } from 'external/src/components/ShareToEmailMenu2.tsx';
@@ -23,6 +24,7 @@ import { ENABLE_THREAD_DEBUG } from 'common/const/UserPreferenceKeys.ts';
 import { withNewCSSComponentMaybe } from 'external/src/components/ui3/withNewComponent.tsx';
 import { newOptionsMenuConfig } from 'external/src/components/ui3/OptionsMenu.tsx';
 import { useIsSlackConnected } from 'external/src/effects/useIsSlackConnected.ts';
+import { useIsTeamsConnected } from 'external/src/effects/useIsTeamsConnected.ts';
 
 const SHARE_TO_EMAIL_MENU_WIDTH = 190;
 const SLACK_CHANNEL_SELECT_MENU_HEIGHT = 400;
@@ -46,6 +48,7 @@ const useStyles = createUseStyles({
 type MenuTypes =
   | 'actionsMenu'
   | 'slackChannelSelectMenu'
+  | 'teamsChannelSelectMenu'
   | 'shareToEmailMenu'
   | null;
 
@@ -81,6 +84,7 @@ export const OptionsMenu = memo(
 
       const { logEvent } = useLogger();
       const { isOrgConnected } = useIsSlackConnected();
+      const { connected: isTeamsConnected } = useIsTeamsConnected();
 
       const [threadDebugEnabled] = usePreference(ENABLE_THREAD_DEBUG);
       const [debugging, setDebugging] = useState(false);
@@ -104,6 +108,10 @@ export const OptionsMenu = memo(
                       showSlackChannelSelectMenu={() =>
                         setMenuToShow('slackChannelSelectMenu')
                       }
+                      showTeamsChannelSelectMenu={() =>
+                        setMenuToShow('teamsChannelSelectMenu')
+                      }
+                      isTeamsConnected={isTeamsConnected}
                       showShareToEmailMenu={() =>
                         setMenuToShow('shareToEmailMenu')
                       }
@@ -152,6 +160,16 @@ export const OptionsMenu = memo(
                 />
               </Box2>
             );
+          case 'teamsChannelSelectMenu':
+            return (
+              <Box2 key="teams-channel-select-menu">
+                <TeamsChannelSelect2
+                  onBackButtonClick={() => setMenuToShow('actionsMenu')}
+                  onClose={handleOnClose}
+                  threadID={threadID}
+                />
+              </Box2>
+            );
           case 'shareToEmailMenu':
             return (
               <Box2
@@ -175,6 +193,7 @@ export const OptionsMenu = memo(
         handleOnClose,
         markThreadAsRead,
         isOrgConnected,
+        isTeamsConnected,
         message,
         showMessageOptions,
         threadDebugEnabled,

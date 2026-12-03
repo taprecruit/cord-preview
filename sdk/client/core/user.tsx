@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { ApolloClient } from '@apollo/client';
+import { gql } from '@apollo/client';
 import { isEqual } from '@cord-sdk/react/common/lib/fast-deep-equal.ts';
 import { UsersContext } from 'external/src/context/users/UsersContext.tsx';
 import { useContextThrowingIfNoProvider } from 'external/src/effects/useContextThrowingIfNoProvider.ts';
@@ -18,6 +19,7 @@ import type {
   GroupMembersDataCallback,
   FetchMoreCallback,
   ConnectToSlackCallback,
+  ConnectToTeamsOptions,
   ConnectToSlackOptions,
   DisconnectSlackWorkspaceOptions,
   SearchUsersResult,
@@ -56,7 +58,10 @@ import {
   throwUnknownApiError,
 } from 'sdk/client/core/util.ts';
 import { API_ORIGIN } from 'common/const/Urls.ts';
-import { listenForSlackOAuthMessages } from 'external/src/lib/auth/oauthMessageHandler.ts';
+import {
+  listenForSlackOAuthMessages,
+  listenForTeamsOAuthMessages,
+} from 'external/src/lib/auth/oauthMessageHandler.ts';
 import { openPopupWindow } from 'external/src/lib/auth/utils.ts';
 import { useGetGroupMembers } from 'sdk/client/core/react/useGetGroupMembers.ts';
 import { DEFAULT_GROUP_MEMBERS_INITIAL_PAGE_SIZE } from 'common/const/Api.ts';
@@ -100,6 +105,7 @@ export class UserSDK implements ICordUserSDK {
   private _listenerKey = 0;
 
   private _slackOAuthStopListening: (() => void) | undefined = undefined;
+  private _teamsOAuthStopListening: (() => void) | undefined = undefined;
 
   constructor(private client: ApolloClient<any>) {}
 
@@ -313,6 +319,41 @@ export class UserSDK implements ICordUserSDK {
       this._slackOAuthStopListening();
     }
     this._slackOAuthStopListening = stopListening;
+  }
+
+  async connectToTeams(options: ConnectToTeamsOptions = {}): Promise<void> {
+    logApiCall('user', 'connectToTeams');
+    const groupID = options.groupID;
+    checkGroupIDExists('connectToTeams', this._viewerData?.groupID, groupID);
+    const connection = await this.client.query({
+      query: gql`
+        query TeamsConnectionForSDK {
+          teamsConnection {
+            connected
+          }
+        }
+      `,
+    });
+    if (connection.data?.teamsConnection?.connected) {
+      return;
+    }
+    const { data, error } = await this.client.query<AccessTokenQueryResult>({
+      query: AccessTokenQuery,
+      variables: { groupID: null, _externalOrgID: groupID },
+    });
+    if (error) {
+      throw new Error(error.message);
+    }
+    openPopupWindow(
+      `${API_ORIGIN}/auth/teams/linking-confirmation?authToken=${data.viewer.accessToken}`,
+    );
+    const stopListening = listenForTeamsOAuthMessages({
+      onComplete: () => options.onCompleteOAuth?.(true),
+      onError: () => options.onCompleteOAuth?.(false),
+      onCancelled: () => options.onCompleteOAuth?.(false),
+    });
+    this._teamsOAuthStopListening?.();
+    this._teamsOAuthStopListening = stopListening;
   }
 
   async disconnectSlackWorkspace(

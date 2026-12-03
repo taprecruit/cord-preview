@@ -68,6 +68,10 @@ export const FeatureFlags = {
     key: 'enable-slack-features',
     defaultValue: true,
   } as FeatureFlag<'enable-slack-features', boolean>,
+  ENABLE_TEAMS_FEATURES: {
+    key: 'enable-teams-features',
+    defaultValue: true,
+  } as FeatureFlag<'enable-teams-features', boolean>,
   ENABLE_DEV_CONSOLE_SELF_SERVE: {
     key: 'enable-dev-console-self-serve',
     defaultValue: false,

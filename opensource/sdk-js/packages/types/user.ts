@@ -72,6 +72,10 @@ export interface ViewerUserData extends ClientUserData {
    */
   isSlackConnected: boolean;
   /**
+   * If the user's group is connected to JobNav in Microsoft Teams.
+   */
+  isTeamsConnected?: boolean;
+  /**
    * @deprecated - see groupIsSlackConnected
    */
   organizationIsSlackConnected: boolean;
@@ -146,6 +150,17 @@ export type ConnectToSlackCallback = (success: boolean) => void;
 /**
  * Options for the `connectToSlack` function in the User API.
  */
+export type ConnectToTeamsOptions = {
+  /**
+   * Called when the JobNav consent popup finishes. Closing the popup does not call this.
+   */
+  onCompleteOAuth?: (success: boolean) => void;
+  /**
+   * The group the user should connect in. The viewer must be a member of the group.
+   */
+  groupID?: string;
+};
+
 export type ConnectToSlackOptions = {
   /**
    * This callback will be called once the user has finished/cancelled
@@ -418,6 +433,12 @@ export interface ICordUserSDK {
    * @returns This function returns a promise that resolves to nothing when the Slack connection popup window opens.
    */
   connectToSlack(options?: ConnectToSlackOptions): Promise<void>;
+
+  /**
+   * Opens the JobNav Microsoft Teams consent popup for this user and group.
+   * Does nothing when the group is already connected.
+   */
+  connectToTeams(options?: ConnectToTeamsOptions): Promise<void>;
 
   /**
    * This method will disconnect the Slack workspace from the Cord group.

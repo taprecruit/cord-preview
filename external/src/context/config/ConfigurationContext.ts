@@ -30,6 +30,7 @@ export type ConfigurationContextType = {
   enableTasks: boolean;
   enableAnnotations: boolean;
   enableSlack: boolean;
+  enableTeams: boolean;
   screenshotOptions: InternalScreenshotOptions;
   customRenderers: CustomRenderers;
   threadOptions?: ThreadOptions;

@@ -13,6 +13,7 @@ export const SERVICE_USER_ID = 'service_user';
 export enum AuthProviderType {
   SLACK = 'slack',
   PLATFORM = 'platform',
+  TEAMS = 'teams',
 }
 
 export const jwksClient = new JwksClient({

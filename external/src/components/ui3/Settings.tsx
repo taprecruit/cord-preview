@@ -11,6 +11,10 @@ import { CheckboxAndLabel2 } from 'external/src/components/2/CheckboxAndLabel2.t
 import { SettingsSection2 } from 'external/src/components/ui2/SettingsSection2.tsx';
 import { ThirdPartyConnectionsButton2 } from 'external/src/components/2/ThirdPartyConnectionsButton2.tsx';
 import { ThirdPartyAuthButton2 } from 'external/src/components/2/ThirdPartyAuthButton2.tsx';
+import { BasicButtonWithUnderline2 } from 'external/src/components/ui2/BasicButtonWithUnderline2.tsx';
+import { useConnectWithTeams } from 'external/src/effects/useConnectWithTeams.ts';
+import { useIsTeamsConnected } from 'external/src/effects/useIsTeamsConnected.ts';
+import { ConfigurationContext } from 'external/src/context/config/ConfigurationContext.ts';
 import { DisconnectSlackTeam } from 'external/src/components/DisconnectSlackTeam.tsx';
 import { Link2 } from 'external/src/components/ui2/Link2.tsx';
 import { useSettingsController } from 'external/src/components/useSettingsController.ts';
@@ -82,6 +86,12 @@ function Settings({
 }: Props) {
   const classes = useStyles();
   const mondayTasks = useFeatureFlag(FeatureFlags.MONDAY_TASKS);
+  const { enableTeams } = useContextThrowingIfNoProvider(ConfigurationContext);
+  const { connected: teamsConnected } = useIsTeamsConnected();
+  const connectTeams = useConnectWithTeams({
+    onSuccess: () => undefined,
+    onError: () => undefined,
+  });
   const [openHacks, setOpenHacks] = useState(false);
 
   const settingsController = useSettingsController();
@@ -182,15 +192,26 @@ function Settings({
           </SettingsSection2>
         )}
 
-        {(showConnectSlackButton || enableTasks) && (
+        {(showConnectSlackButton ||
+          enableTasks ||
+          (enableTeams && !teamsConnected)) && (
           <SettingsSection2
             title="Integrations"
-            subtext="Add tasks to your comments, or share your comments and @mention teammates on Slack"
+            subtext="Add tasks to your comments, or share your comments and @mention teammates on Slack or Teams"
           >
             {showConnectSlackButton && (
               <ThirdPartyAuthButton2
                 provider="slack"
                 onClick={handleClickConnectSlack}
+              />
+            )}
+            {enableTeams && !teamsConnected && (
+              <BasicButtonWithUnderline2
+                label="Connect JobNav"
+                labelFontStyle="body"
+                onClick={connectTeams}
+                iconName="ChatText"
+                iconPosition="start"
               />
             )}
 

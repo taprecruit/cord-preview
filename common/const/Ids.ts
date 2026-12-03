@@ -29,6 +29,15 @@ export const CORD_SLACK_APP_IDS = [
   SLACK_INTERNAL_TOOLS_APP_ID,
 ];
 
+// Public Entra application (client) ids for the shared JobNav Teams bot.
+// Secrets stay in server Env and are optional. Replace these placeholders
+// with the real app ids Dennis creates; until then the manifests use the
+// same values so a sideload package is internally consistent.
+export const TEAMS_DEV_APP_ID =
+  process.env.TEAMS_DEV_APP_ID || '00000000-0000-4000-8000-0000000000d1';
+export const TEAMS_PROD_APP_ID =
+  process.env.TEAMS_PROD_APP_ID || '00000000-0000-4000-8000-0000000000e1';
+
 export const CORD_APPLICATION_ID = '5a076ee9-8b9e-4156-9ac4-871bdc4569ec';
 export const CORD_SDK_TEST_APPLICATION_ID =
   '467ea1c3-ed6c-423b-9c87-85254caba8a3'; // staging

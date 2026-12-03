@@ -735,6 +735,7 @@ export type CustomerServerAuthTokenData = {
 export type NotificationChannels = {
   slack: boolean;
   email: boolean;
+  teams: boolean;
 };
 
 export type CustomLinks = {

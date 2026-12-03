@@ -1,0 +1,55 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "00000000-0000-4000-8000-0000000000e1",
+  "developer": {
+    "name": "JobNav",
+    "websiteUrl": "https://cord.com",
+    "privacyUrl": "https://cord.com/privacy",
+    "termsOfUseUrl": "https://cord.com/terms"
+  },
+  "name": {
+    "short": "JobNav",
+    "full": "JobNav"
+  },
+  "description": {
+    "short": "Share JobNav conversations in Teams",
+    "full": "Share a JobNav thread into a Teams channel and keep replies in sync."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#4B6BFB",
+  "bots": [
+    {
+      "botId": "00000000-0000-4000-8000-0000000000e1",
+      "scopes": ["team", "personal"],
+      "supportsFiles": true,
+      "isNotificationOnly": false
+    }
+  ],
+  "validDomains": [
+    "token.botframework.com",
+    "smba.trafficmanager.net"
+  ],
+  "webApplicationInfo": {
+    "id": "00000000-0000-4000-8000-0000000000e1",
+    "resource": "https://RscBasedStoreApp"
+  },
+  "authorization": {
+    "permissions": {
+      "resourceSpecific": [
+        {
+          "name": "ChannelMessage.Read.Group",
+          "type": "Application"
+        },
+        {
+          "name": "ChannelMessage.Send.Group",
+          "type": "Application"
+        }
+      ]
+    }
+  }
+}

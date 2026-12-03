@@ -77,6 +77,15 @@ export type Mapping = {
   // query types
   Query: never;
   Mutation: never;
+  TeamsChannel: {
+    teamID: string;
+    channelID: string;
+    name: string;
+    added: boolean;
+  };
+  TeamsConnection: {
+    connected: boolean;
+  };
   Subscription: never;
 
   // object and union types

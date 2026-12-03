@@ -1462,6 +1462,8 @@ export type Query = {
   notificationSummary: M['NotificationSummary'];
   messageContentSearch: Array<M['Message']>;
   orgMembersByExternalIDPaginated: M['OrgMembersResult'];
+  teamsChannels: Array<M['TeamsChannel']>;
+  teamsConnection: M['TeamsConnection'];
 };
 
 export type LogEventsMutationArgs = {
@@ -1667,6 +1669,12 @@ export type CreateThreadMutationArgs = {
   _externalOrgID: Maybe<string>;
 };
 
+export type AddThreadToTeamsChannelMutationArgs = {
+  teamID: string;
+  channelID: string;
+  threadID: string;
+};
+
 export type Mutation = {
   logEvents: M['Boolean'];
   logDeprecation: M['Boolean'];
@@ -1707,6 +1715,7 @@ export type Mutation = {
   setThreadMetadata: M['SuccessResult'];
   hideLinkPreview: M['SuccessResult'];
   createThread: M['SuccessResult'];
+  addThreadToTeamsChannel: M['SuccessResult'];
 };
 
 export type ThreadEventsSubscriptionArgs = {
@@ -1780,6 +1789,17 @@ export type Subscription = {
   notificationSummaryUpdated: M['NotificationSummary'];
   orgMembersByExternalIDUpdated: M['OrgMemberEvent'];
   slackConnectedLiveQuery: M['SlackConnectedResult'];
+};
+
+export type TeamsChannel = {
+  teamID: M['String'];
+  channelID: M['String'];
+  name: M['String'];
+  added: M['Boolean'];
+};
+
+export type TeamsConnection = {
+  connected: M['Boolean'];
 };
 
 export type NameToType = {
@@ -1973,6 +1993,8 @@ export type NameToType = {
   Query: Query;
   Mutation: Mutation;
   Subscription: Subscription;
+  TeamsChannel: TeamsChannel;
+  TeamsConnection: TeamsConnection;
 };
 
 type MessageResolver = {
@@ -4735,6 +4757,16 @@ type QueryResolver = {
     args: OrgMembersByExternalIDPaginatedQueryArgs,
     context: RequestContext,
   ) => M['OrgMembersResult'] | Promise<M['OrgMembersResult']>;
+  teamsChannels: (
+    parent: M['Query'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => Array<M['TeamsChannel']> | Promise<Array<M['TeamsChannel']>>;
+  teamsConnection: (
+    parent: M['Query'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => M['TeamsConnection'] | Promise<M['TeamsConnection']>;
 };
 
 type MutationResolver = {
@@ -4933,6 +4965,11 @@ type MutationResolver = {
     args: CreateThreadMutationArgs,
     context: RequestContext,
   ) => M['SuccessResult'] | Promise<M['SuccessResult']>;
+  addThreadToTeamsChannel: (
+    parent: M['Mutation'],
+    args: AddThreadToTeamsChannelMutationArgs,
+    context: RequestContext,
+  ) => M['SuccessResult'] | Promise<M['SuccessResult']>;
 };
 
 type SubscriptionResolver = {
@@ -5092,6 +5129,37 @@ type SubscriptionResolver = {
       context: RequestContext,
     ) => M['SlackConnectedResult'] | Promise<M['SlackConnectedResult']>;
   };
+};
+
+type TeamsChannelResolver = {
+  teamID: (
+    parent: M['TeamsChannel'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => M['String'] | Promise<M['String']>;
+  channelID: (
+    parent: M['TeamsChannel'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => M['String'] | Promise<M['String']>;
+  name: (
+    parent: M['TeamsChannel'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => M['String'] | Promise<M['String']>;
+  added: (
+    parent: M['TeamsChannel'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => M['Boolean'] | Promise<M['Boolean']>;
+};
+
+type TeamsConnectionResolver = {
+  connected: (
+    parent: M['TeamsConnection'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => M['Boolean'] | Promise<M['Boolean']>;
 };
 
 export type Resolvers = {
@@ -5631,6 +5699,16 @@ export type Resolvers = {
     SubscriptionResolver,
     Subscription,
     M['Subscription']
+  >;
+  TeamsChannel: MakeExistingFieldsOptional<
+    TeamsChannelResolver,
+    TeamsChannel,
+    M['TeamsChannel']
+  >;
+  TeamsConnection: MakeExistingFieldsOptional<
+    TeamsConnectionResolver,
+    TeamsConnection,
+    M['TeamsConnection']
   >;
   MessageAttachment: MessageAttachmentResolver;
   MessageSource: MessageSourceResolver;

@@ -4,7 +4,10 @@ import { ConfigurationContext } from 'external/src/context/config/ConfigurationC
 import { useFeatureFlag } from 'external/src/effects/useFeatureFlag.ts';
 import { FeatureFlags } from 'common/const/FeatureFlags.ts';
 
-const DefaultConfiguration: Omit<ConfigurationContextType, 'enableSlack'> = {
+const DefaultConfiguration: Omit<
+  ConfigurationContextType,
+  'enableSlack' | 'enableTeams'
+> = {
   // these defaults will be used unless overridden by some explicit piece of
   // config, so they should be the values we want in the extension on a default
   // page
@@ -28,9 +31,10 @@ export function DefaultConfigurationProvider({
   children,
 }: PropsWithChildren<unknown>) {
   const enableSlack = useFeatureFlag(FeatureFlags.ENABLE_SLACK_FEATURES);
+  const enableTeams = useFeatureFlag(FeatureFlags.ENABLE_TEAMS_FEATURES);
   return (
     <ConfigurationContext.Provider
-      value={{ ...DefaultConfiguration, enableSlack }}
+      value={{ ...DefaultConfiguration, enableSlack, enableTeams }}
     >
       {children}
     </ConfigurationContext.Provider>

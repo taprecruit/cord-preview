@@ -71,7 +71,7 @@ export class UserEntity extends Model<
   @Column({ type: DataTypes.STRING, unique: 'AppExternalIDUniqueness' })
   externalID!: CreationOptional<string>; // provider-specific user id
 
-  @Column({ type: DataTypes.ENUM('slack', 'platform') })
+  @Column({ type: DataTypes.ENUM('slack', 'platform', 'teams') })
   externalProvider!: AuthProviderType | null; // the provider used to log in
 
   @Column({ type: DataTypes.UUID, unique: 'AppExternalIDUniqueness' })

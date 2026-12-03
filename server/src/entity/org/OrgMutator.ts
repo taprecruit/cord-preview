@@ -58,6 +58,47 @@ export class OrgMutator {
     });
   }
 
+  async findOrCreateTeamsOrg({
+    name,
+    domain,
+    externalID,
+    externalAuthData,
+    state,
+  }: {
+    name: string;
+    domain: string;
+    externalID: string;
+    externalAuthData: JsonObject | null;
+    state: OrgEntityState;
+  }) {
+    if (this.viewer.userID !== SERVICE_USER_ID) {
+      throw new Error('Only a service user can create orgs.');
+    }
+
+    const [org] = await OrgEntity.findOrCreate({
+      where: {
+        externalProvider: AuthProviderType.TEAMS,
+        externalID,
+        platformApplicationID: null,
+        customSlackAppID: null,
+      },
+      defaults: {
+        name,
+        domain,
+        externalProvider: AuthProviderType.TEAMS,
+        externalID,
+        externalAuthData,
+        state,
+        customSlackAppID: null,
+      },
+    });
+    if (externalAuthData) {
+      org.externalAuthData = externalAuthData;
+      await org.save();
+    }
+    return org;
+  }
+
   async toggleInternalFlag(orgID: UUID) {
     const org = await OrgEntity.findByPk(orgID);
     if (!org) {

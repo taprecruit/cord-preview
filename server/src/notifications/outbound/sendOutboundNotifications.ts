@@ -10,6 +10,9 @@ import type {
   SendThreadActionSlackNotificationData,
 } from 'server/src/asyncTier/jobs/sendSlackNotificationWithDelay.ts';
 import { sendSlackNotificationWithDelay } from 'server/src/asyncTier/jobs/sendSlackNotificationWithDelay.ts';
+import type { SendTeamsNotificationData } from 'server/src/asyncTier/jobs/sendTeamsNotificationWithDelay.ts';
+import { sendTeamsNotificationWithDelay } from 'server/src/asyncTier/jobs/sendTeamsNotificationWithDelay.ts';
+import { plainTextFromMessageContent } from 'server/src/teams/message.ts';
 import { detailsForDisplay } from 'server/src/entity/user/util.ts';
 import type { NotificationReplyAction } from '@cord-sdk/types';
 import { headerText as getMentionNotificationHeader } from 'server/src/notifications/types/reply.ts';
@@ -70,6 +73,8 @@ export async function sendOutboundNotification(
     targetOrgMember,
     isEmailNotification,
     isSlackNotification,
+    isTeamsNotification,
+    teamsUserID,
     sender,
     partnerDetails,
     pageURL,
@@ -193,6 +198,30 @@ export async function sendOutboundNotification(
         });
       }
     }
+
+    await enqueueTeamsNotification({
+      context,
+      isTeamsNotification,
+      isEmailNotification,
+      teamsUserID,
+      sender,
+      orgID,
+      target,
+      targetUserID,
+      actionText,
+      actionIcon,
+      targetOrgMember,
+      thread,
+      providerName,
+      partnerDetails,
+      allImageURLs,
+      nonImageFileAttachmentNames,
+      notificationType,
+      pageURL,
+      userID,
+      message,
+      messageID,
+    });
   }
 
   if (notificationType === 'thread_action') {
@@ -284,5 +313,123 @@ export async function sendOutboundNotification(
         });
       }
     }
+
+    await enqueueTeamsNotification({
+      context,
+      isTeamsNotification,
+      isEmailNotification,
+      teamsUserID,
+      sender,
+      orgID,
+      target,
+      targetUserID,
+      actionText,
+      actionIcon,
+      targetOrgMember,
+      thread,
+      providerName,
+      partnerDetails,
+      allImageURLs: [],
+      nonImageFileAttachmentNames: [],
+      notificationType,
+      pageURL,
+      userID,
+      message,
+      messageID,
+    });
+  }
+}
+
+async function enqueueTeamsNotification({
+  context,
+  isTeamsNotification,
+  isEmailNotification,
+  teamsUserID,
+  sender,
+  orgID,
+  target,
+  targetUserID,
+  actionText,
+  actionIcon,
+  targetOrgMember,
+  thread,
+  providerName,
+  partnerDetails,
+  allImageURLs,
+  nonImageFileAttachmentNames,
+  notificationType,
+  pageURL,
+  userID,
+  message,
+  messageID,
+}: {
+  context: RequestContext;
+  isTeamsNotification: boolean;
+  isEmailNotification: boolean | null | undefined;
+  teamsUserID: UUID | undefined;
+  sender: NonNullable<Awaited<ReturnType<typeof detailsForDisplay>> extends never ? never : any>;
+  orgID: UUID;
+  target: NonNullable<typeof sender>;
+  targetUserID: UUID;
+  actionText: string;
+  actionIcon: Parameters<typeof buildOutboundEmailNotificationData>[0]['actionIcon'];
+  targetOrgMember: Parameters<typeof buildOutboundEmailNotificationData>[0]['targetOrgMember'];
+  thread: Parameters<typeof buildOutboundEmailNotificationData>[0]['thread'];
+  providerName: string | undefined;
+  partnerDetails: Parameters<typeof buildOutboundEmailNotificationData>[0]['partnerDetails'];
+  allImageURLs: string[];
+  nonImageFileAttachmentNames: string[];
+  notificationType: 'reply' | 'thread_action';
+  pageURL: string | null;
+  userID: UUID;
+  message: MessageEntity;
+  messageID: UUID;
+}) {
+  if (!isTeamsNotification || !teamsUserID) {
+    return;
+  }
+  const emailFallback =
+    !isEmailNotification && target.email
+      ? ((await buildOutboundEmailNotificationData({
+          context,
+          message,
+          sender,
+          orgID,
+          target,
+          actionText,
+          actionIcon,
+          targetOrgMember,
+          thread,
+          providerName,
+          partnerDetails,
+          allImageURLs,
+          nonImageFileAttachmentNames,
+          notificationType,
+          pageURL,
+          userID,
+        })) ?? null)
+      : null;
+  const sendingUsername = (await detailsForDisplay(sender, context)).displayName;
+  const teamsData: SendTeamsNotificationData = {
+    viewerUserID: context.session.viewer.userID,
+    viewerOrgID: orgID,
+    viewerPlatformApplicationID: context.session.viewer.platformApplicationID,
+    senderName: sendingUsername,
+    targetTeamsUserID: teamsUserID,
+    platformTargetUserID: targetUserID,
+    messageID,
+    actionText,
+    messageText: plainTextFromMessageContent(message.content),
+    imageURLs: allImageURLs,
+    emailFallback,
+  };
+  if (process.env.IS_TEST) {
+    await sendTeamsNotificationWithDelay(teamsData);
+  } else if (process.env.NODE_ENV === 'development') {
+    setTimeoutAsync(() => sendTeamsNotificationWithDelay(teamsData), 1 * 1000);
+  } else {
+    await submitAsync('sendTeamsNotificationWithDelay', teamsData, {
+      startAfter: 10,
+    });
   }
 }

@@ -39,6 +39,7 @@ import { SlackMessageEntity } from 'server/src/entity/slack_message/SlackMessage
 import type { SlackMirroredThreadEntity } from 'server/src/entity/slack_mirrored_thread/SlackMirroredThreadEntity.ts';
 import { SlackMirroredSupportThreadEntity } from 'server/src/entity/slack_mirrored_support_thread/SlackMirroredSupportThreadEntity.ts';
 import { Logger } from 'server/src/logging/Logger.ts';
+import { addMessageToMirroredTeamsThread } from 'server/src/teams/share.ts';
 import type {
   RequestContextLoaders,
   RequestContextLoadersInternal,
@@ -62,6 +63,9 @@ interface CreateMessageArgs {
   importedSlackMessageTS?: string | null;
   importedSlackMessageType?: ImportedSlackMessageType | null;
   importedSlackMessageThreadTS?: string | null;
+  importedTeamsChannelID?: string | null;
+  importedTeamsMessageID?: string | null;
+  importedTeamsRootMessageID?: string | null;
   replyToEmailNotificationID?: UUID | null;
   type?: MessageType | null;
   iconURL?: string;
@@ -163,6 +167,15 @@ export class MessageMutator {
     }
   }
 
+  async mirrorMessageToTeams(
+    args: CreateMessageArgsUnsafe,
+    message: MessageEntity,
+  ): Promise<void> {
+    await addMessageToMirroredTeamsThread(message, args).catch(
+      this.logger.exceptionLogger('Mirroring a Cord message to Teams failed.'),
+    );
+  }
+
   async createMessage(
     args: CreateMessageArgs,
     transaction?: Transaction,
@@ -221,6 +234,11 @@ export class MessageMutator {
         importedSlackMessageThreadTS: undefinedNull(
           args.importedSlackMessageThreadTS,
         ),
+        importedTeamsChannelID: undefinedNull(args.importedTeamsChannelID),
+        importedTeamsMessageID: undefinedNull(args.importedTeamsMessageID),
+        importedTeamsRootMessageID: undefinedNull(
+          args.importedTeamsRootMessageID,
+        ),
         replyToEmailNotificationID: undefinedNull(
           args.replyToEmailNotificationID,
         ),
@@ -234,7 +252,11 @@ export class MessageMutator {
       { transaction },
     );
 
-    const mirror = () => this.mirrorMessageToSlack(args, message);
+    const mirror = () =>
+      Promise.allSettled([
+        this.mirrorMessageToSlack(args, message),
+        this.mirrorMessageToTeams(args, message),
+      ]);
     if (transaction) {
       transaction.afterCommit(mirror);
     } else {

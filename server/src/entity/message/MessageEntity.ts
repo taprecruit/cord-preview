@@ -122,6 +122,21 @@ export class MessageEntity extends Model<
   importedSlackMessageThreadTS!: string | null;
 
   @Column({
+    type: DataTypes.TEXT,
+  })
+  importedTeamsChannelID!: string | null;
+
+  @Column({
+    type: DataTypes.TEXT,
+  })
+  importedTeamsMessageID!: string | null;
+
+  @Column({
+    type: DataTypes.TEXT,
+  })
+  importedTeamsRootMessageID!: string | null;
+
+  @Column({
     type: DataTypes.UUID,
     defaultValue: null,
   })
