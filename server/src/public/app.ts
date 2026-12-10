@@ -8,9 +8,11 @@ import {
 } from 'server/src/middleware/apollo.ts';
 import { graphQLSchema } from 'server/src/schema/resolvers.ts';
 import { verifySlackWebhookMiddleware } from 'server/src/middleware/slack.ts';
+import { verifyTeamsBotMiddleware } from 'server/src/middleware/teamsBot.ts';
 import {
   SLACK_EVENT_PATH,
   SLACK_INTERACTIVE_EVENT_PATH,
+  TEAMS_BOT_MESSAGES_PATH,
 } from 'server/src/const.ts';
 import {
   jsonMiddleware,
@@ -81,6 +83,8 @@ export async function createExpressApp() {
   app.use(SLACK_EVENT_PATH, verifySlackWebhookMiddleware());
   // eslint-disable-next-line @typescript-eslint/no-misused-promises
   app.use(SLACK_INTERACTIVE_EVENT_PATH, verifySlackWebhookMiddleware());
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises
+  app.use(TEAMS_BOT_MESSAGES_PATH, verifyTeamsBotMiddleware());
 
   app.use(MainRouter);
 

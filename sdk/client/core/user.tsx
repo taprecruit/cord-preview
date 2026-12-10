@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { ApolloClient } from '@apollo/client';
+import { gql } from '@apollo/client';
 import { isEqual } from '@cord-sdk/react/common/lib/fast-deep-equal.ts';
 import { UsersContext } from 'external/src/context/users/UsersContext.tsx';
 import { useContextThrowingIfNoProvider } from 'external/src/effects/useContextThrowingIfNoProvider.ts';
@@ -18,6 +19,8 @@ import type {
   GroupMembersDataCallback,
   FetchMoreCallback,
   ConnectToSlackCallback,
+  ConnectToTeamsOptions,
+  DisconnectTeamsOptions,
   ConnectToSlackOptions,
   DisconnectSlackWorkspaceOptions,
   SearchUsersResult,
@@ -56,7 +59,10 @@ import {
   throwUnknownApiError,
 } from 'sdk/client/core/util.ts';
 import { API_ORIGIN } from 'common/const/Urls.ts';
-import { listenForSlackOAuthMessages } from 'external/src/lib/auth/oauthMessageHandler.ts';
+import {
+  listenForSlackOAuthMessages,
+  listenForTeamsOAuthMessages,
+} from 'external/src/lib/auth/oauthMessageHandler.ts';
 import { openPopupWindow } from 'external/src/lib/auth/utils.ts';
 import { useGetGroupMembers } from 'sdk/client/core/react/useGetGroupMembers.ts';
 import { DEFAULT_GROUP_MEMBERS_INITIAL_PAGE_SIZE } from 'common/const/Api.ts';
@@ -100,6 +106,7 @@ export class UserSDK implements ICordUserSDK {
   private _listenerKey = 0;
 
   private _slackOAuthStopListening: (() => void) | undefined = undefined;
+  private _teamsOAuthStopListening: (() => void) | undefined = undefined;
 
   constructor(private client: ApolloClient<any>) {}
 
@@ -313,6 +320,80 @@ export class UserSDK implements ICordUserSDK {
       this._slackOAuthStopListening();
     }
     this._slackOAuthStopListening = stopListening;
+  }
+
+  async connectToTeams(options: ConnectToTeamsOptions = {}): Promise<void> {
+    logApiCall('user', 'connectToTeams');
+    const groupID = options.groupID;
+    checkGroupIDExists('connectToTeams', this._viewerData?.groupID, groupID);
+    const connection = await this.client.query({
+      query: gql`
+        query TeamsConnectionForSDK($_externalOrgID: String) {
+          teamsConnection(_externalOrgID: $_externalOrgID) {
+            available
+            connected
+            needsReconnect
+          }
+        }
+      `,
+      variables: { _externalOrgID: groupID },
+    });
+    const teamsConnection = connection.data?.teamsConnection;
+    if (!teamsConnection?.available) {
+      // This deployment has no Teams support.
+      options.onCompleteOAuth?.(false);
+      return;
+    }
+    if (teamsConnection.connected && !teamsConnection.needsReconnect) {
+      return;
+    }
+    const { data, error } = await this.client.query<AccessTokenQueryResult>({
+      query: AccessTokenQuery,
+      variables: { groupID: null, _externalOrgID: groupID },
+    });
+    if (error) {
+      throw new Error(error.message);
+    }
+    openPopupWindow(
+      `${API_ORIGIN}/auth/teams/linking-confirmation?authToken=${data.viewer.accessToken}`,
+    );
+    const stopListening = listenForTeamsOAuthMessages({
+      onComplete: () => options.onCompleteOAuth?.(true),
+      onError: () => options.onCompleteOAuth?.(false),
+      onCancelled: () => options.onCompleteOAuth?.(false),
+    });
+    this._teamsOAuthStopListening?.();
+    this._teamsOAuthStopListening = stopListening;
+  }
+
+  async disconnectTeams(
+    options: DisconnectTeamsOptions = {},
+  ): Promise<boolean> {
+    logApiCall('user', 'disconnectTeams');
+    const groupID = options.groupID;
+    checkGroupIDExists('disconnectTeams', this._viewerData?.groupID, groupID);
+
+    const result = await this.client.mutate({
+      mutation: gql`
+        mutation DisconnectTeamsMutation($_externalOrgID: String) {
+          disconnectTeams(_externalOrgID: $_externalOrgID) {
+            success
+          }
+        }
+      `,
+      variables: { _externalOrgID: groupID },
+      refetchQueries: ['TeamsConnection', 'TeamsChannels'],
+    });
+    const success = result.data?.disconnectTeams.success;
+    if (success !== undefined) {
+      options.onDisconnect?.(success);
+      return success;
+    }
+    options.onDisconnect?.(false);
+    if (result.errors?.length) {
+      throw result.errors[0];
+    }
+    throwUnknownApiError();
   }
 
   async disconnectSlackWorkspace(

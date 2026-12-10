@@ -18,6 +18,10 @@ import {
 } from 'server/src/public/routes/middleware/VerifyAPIAccessToken.ts';
 import IndexHandler from 'server/src/public/routes/handlers/IndexHandler.ts';
 import SlackAuthRedirectHandler from 'server/src/public/routes/handlers/SlackAuthRedirectHandler.ts';
+import DisconnectPlatformOrganizationTeamsHandler from 'server/src/public/routes/platform/orgs/DisconnectPlatformOrganizationTeamsHandler.ts';
+import TeamsAuthRedirectHandler from 'server/src/public/routes/handlers/TeamsAuthRedirectHandler.ts';
+import TeamsLinkingConfirmationHandler from 'server/src/public/routes/handlers/TeamsLinkingConfirmationHandler.ts';
+import TeamsBotMessagesHandler from 'server/src/teams/botHandler.ts';
 import JiraAuthRedirectHandler from 'server/src/public/routes/handlers/JiraAuthRedirectHandler.ts';
 import SlackEventApiHandler from 'server/src/public/routes/handlers/SlackEventApiHandler.ts';
 import SlackInteractiveEventApiHandler from 'server/src/public/routes/handlers/SlackInteractiveEventApiHandler.ts';
@@ -59,6 +63,7 @@ import NotificationLoggingHandler from 'server/src/public/routes/notifications_l
 import {
   SLACK_EVENT_PATH,
   SLACK_INTERACTIVE_EVENT_PATH,
+  TEAMS_BOT_MESSAGES_PATH,
 } from 'server/src/const.ts';
 import ResendWebhookHandler from 'server/src/public/routes/handlers/ResendWebhookHandler.ts';
 import env from 'server/src/config/Env.ts';
@@ -164,6 +169,15 @@ MainRouter.get(
   // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Disabling for pre-existing problems. Please do not copy this comment, and consider fixing this one!
   SlackLinkingConfirmationHandler,
 );
+MainRouter.get(
+  '/auth/teams/linking-confirmation',
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Disabling for pre-existing problems. Please do not copy this comment, and consider fixing this one!
+  TeamsLinkingConfirmationHandler,
+);
+// eslint-disable-next-line @typescript-eslint/no-misused-promises -- Disabling for pre-existing problems. Please do not copy this comment, and consider fixing this one!
+MainRouter.get('/auth/teams/redirect', TeamsAuthRedirectHandler);
+// eslint-disable-next-line @typescript-eslint/no-misused-promises -- Disabling for pre-existing problems. Please do not copy this comment, and consider fixing this one!
+MainRouter.post(TEAMS_BOT_MESSAGES_PATH, TeamsBotMessagesHandler);
 // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Disabling for pre-existing problems. Please do not copy this comment, and consider fixing this one!
 MainRouter.get('/auth/jira/redirect/', JiraAuthRedirectHandler);
 // eslint-disable-next-line @typescript-eslint/no-misused-promises -- Disabling for pre-existing problems. Please do not copy this comment, and consider fixing this one!
@@ -348,6 +362,12 @@ MainRouter.delete(
   '/v1/groups/:orgID',
   VerifyAppServerAuthToken,
   DeletePlatformOrganizationsHandler,
+);
+
+MainRouter.delete(
+  '/v1/groups/:orgID/teams',
+  VerifyAppServerAuthToken,
+  DisconnectPlatformOrganizationTeamsHandler,
 );
 
 MainRouter.get(

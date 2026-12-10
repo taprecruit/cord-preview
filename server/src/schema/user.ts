@@ -1,10 +1,62 @@
+import { AuthProviderType } from 'server/src/auth/index.ts';
+import type { UUID } from 'common/types/index.ts';
 import {
   detailsForDisplay,
   loadLinkedSlackUserOrgScoped,
 } from 'server/src/entity/user/util.ts';
+import type { UserEntity } from 'server/src/entity/user/UserEntity.ts';
+import type { OrgEntity } from 'server/src/entity/org/OrgEntity.ts';
 import { deprecatedFunction } from 'server/src/logging/deprecate.ts';
+import type { RequestContext } from 'server/src/RequestContext.ts';
 import type { Resolvers } from 'server/src/schema/resolverTypes.ts';
+import { chooseTeamsUser } from 'server/src/teams/matching.ts';
 import { findSlackUserEmailMatch } from 'server/src/util/findSlackUserEmailMatch.ts';
+
+// The explicit teams_user_links row, not an email match. Email matches stay
+// in the mention list so a synced directory user is not hidden behind the
+// platform profile.
+async function linkedTeamsUserID(
+  user: UserEntity,
+  org: OrgEntity,
+  context: RequestContext,
+): Promise<UUID | null> {
+  if (org.externalProvider !== 'platform') {
+    return null;
+  }
+  const teamsOrgID =
+    await context.loaders.linkedOrgsLoader.getConnectedTeamsOrgID(org.id);
+  if (!teamsOrgID) {
+    return null;
+  }
+  return await context.loaders.linkedOrgsLoader.getTeamsLinkedUserID(
+    user.id,
+    org.id,
+  );
+}
+
+async function teamsUserForNotificationMatch(
+  user: UserEntity,
+  org: OrgEntity,
+  context: RequestContext,
+): Promise<UUID | null> {
+  const linked = await linkedTeamsUserID(user, org, context);
+  if (linked) {
+    return linked;
+  }
+  if (org.externalProvider !== 'platform' || !user.email) {
+    return null;
+  }
+  const teamsOrgID =
+    await context.loaders.linkedOrgsLoader.getConnectedTeamsOrgID(org.id);
+  if (!teamsOrgID) {
+    return null;
+  }
+  const matches = await context.loaders.userLoader.loadUserForEmailInOrg(
+    user.email,
+    teamsOrgID,
+  );
+  return chooseTeamsUser(null, matches)?.id ?? null;
+}
 
 // use Required so that userWithOrgDetailsResolver can reuse field
 // resolvers
@@ -66,6 +118,14 @@ export const userWithOrgDetailsResolver: Resolvers['UserWithOrgDetails'] = {
   // Org-scoped because this is used in relation to notifications
   canBeNotifiedOnSlack: async ({ user, org }, _, context) =>
     !!(await loadLinkedSlackUserOrgScoped(user, context, org.id)),
+  canBeNotifiedOnTeams: async ({ user, org }, _, context) => {
+    if (user.externalProvider === AuthProviderType.TEAMS) {
+      return true;
+    }
+    return (await teamsUserForNotificationMatch(user, org, context)) !== null;
+  },
   slackUserWithMatchingEmail: async ({ user, org }, _, context) =>
     (await findSlackUserEmailMatch(context, org, user))?.id,
+  teamsUserWithMatchingEmail: async ({ user, org }, _, context) =>
+    await linkedTeamsUserID(user, org, context),
 };

@@ -138,6 +138,18 @@ const ApiErrors = {
     statusCode: 400,
     message: 'Group not connected to a Slack Workspace.',
   },
+  teams_not_connected: {
+    statusCode: 400,
+    message: 'Group not connected to JobNav Comments in Teams.',
+  },
+  teams_credentials_missing: {
+    statusCode: 503,
+    message: 'JobNav Comments is not configured.',
+  },
+  teams_channel_not_found: {
+    statusCode: 404,
+    message: 'Cannot load Teams channel.',
+  },
   slack_credentials_not_found: {
     statusCode: 404,
     message: 'Could not retrieve slack bot credentials',

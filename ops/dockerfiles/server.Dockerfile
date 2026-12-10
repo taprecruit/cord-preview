@@ -1,4 +1,4 @@
-FROM node:26-alpine
+FROM public.ecr.aws/docker/library/node:26-alpine
 
 # The following step will likely be cached by docker build. It will only re-run
 # if the base image has changed, or after we ran `docker system prune`, which
@@ -6,7 +6,7 @@ FROM node:26-alpine
 RUN set -ex \
   && apk upgrade --no-cache \
   && apk add --no-cache \
-  bash coreutils git python3 py3-pip curl postgresql16-client docker-cli zip py3-wheel aws-cli \
+  bash coreutils git python3 py3-pip curl postgresql19-client docker-cli zip py3-wheel aws-cli \
   && mkdir -p /radical /root/.aws \
   && echo -e '[default]\nregion=eu-west-2\noutput=json' >/root/.aws/config
 

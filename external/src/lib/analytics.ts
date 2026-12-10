@@ -213,9 +213,15 @@ type EventPayloadData = {
 
   // Connecting third party services
   'click-mention-list-connect-slack': never;
+  'click-mention-list-connect-teams': never;
+  'click-thread-menu-connect-teams-prompt': never;
+  'click-thread-menu-share-to-teams': never;
   'click-settings-cancel-final-step-disconnect-slack': never;
   'click-settings-final-step-disconnect-slack': never;
   'click-settings-first-step-disconnect-slack': never;
+  'click-settings-cancel-final-step-disconnect-teams': never;
+  'click-settings-final-step-disconnect-teams': never;
+  'click-settings-first-step-disconnect-teams': never;
   'connect-service-failed': {
     service: 'slack' | ThirdPartyConnectionType;
     connectionType?: 'support';
@@ -230,7 +236,7 @@ type EventPayloadData = {
     connectionType?: 'support';
   };
   'disconnect-service': {
-    service: 'slack' | ThirdPartyConnectionType;
+    service: 'slack' | 'teams' | ThirdPartyConnectionType;
   };
 
   // Auth

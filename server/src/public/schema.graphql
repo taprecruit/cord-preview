@@ -67,6 +67,8 @@ type Query {
     after: UUID
     limit: Int
   ): OrgMembersResult!
+  teamsChannels(_externalOrgID: String): [TeamsChannel!]!
+  teamsConnection(_externalOrgID: String): TeamsConnection!
 }
 
 type Mutation {
@@ -197,6 +199,12 @@ type Mutation {
     input: CreateThreadInput!
     _externalOrgID: String
   ): SuccessResult!
+  addThreadToTeamsChannel(
+    teamID: String!
+    channelID: String!
+    threadID: String!
+  ): SuccessResult!
+  disconnectTeams(_externalOrgID: String): SuccessResult!
 }
 
 type Subscription {
@@ -235,4 +243,21 @@ type Subscription {
   ): NotificationSummary!
   orgMembersByExternalIDUpdated(externalOrgID: String!): OrgMemberEvent!
   slackConnectedLiveQuery(orgID: UUID!): SlackConnectedResult!
+}
+
+type TeamsChannel {
+  teamID: String!
+  channelID: String!
+  name: String!
+  added: Boolean!
+}
+
+type TeamsConnection {
+  # False when this deployment has no Teams credentials. Clients hide every
+  # Teams entry point in that case.
+  available: Boolean!
+  connected: Boolean!
+  # True when the linked tenant must run Connect Teams again, because the
+  # stored grant is missing a current delegated scope or Graph rejected it.
+  needsReconnect: Boolean!
 }

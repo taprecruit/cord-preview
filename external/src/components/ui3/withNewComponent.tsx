@@ -8,6 +8,7 @@ const ALL_NEW_COMPONENTS = [
   'bulletElement',
   'composer',
   'connectToSlack',
+  'connectToTeams',
   'icon',
   'imageModal',
   'facepile',

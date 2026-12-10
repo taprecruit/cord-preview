@@ -1,0 +1,73 @@
+name: Unit tests
+
+on:
+  # Every commit pushed to any branch. `**` so branch names with a slash, like
+  # `cursor/foo`, match too.
+  push:
+    branches:
+      - "**"
+  # Catches breakage no commit caused, such as a dependency update. Scheduled
+  # runs use the default branch.
+  schedule:
+    - cron: "0 6 * * 1-5"
+  workflow_dispatch: {}
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  jest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # The tests create a throwaway database per test file, so they need a
+      # real Postgres. Same major version and credentials as the dev setup.
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:12-alpine
+        env:
+          POSTGRES_USER: ChuckNorris
+          POSTGRES_PASSWORD: r4dicalAF
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ChuckNorris"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: ChuckNorris
+      PGPASSWORD: r4dicalAF
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: npm ci
+        run: npm ci --prefer-offline
+
+      # Redis is mocked in the tests, so Postgres is the only service needed.
+      - name: Generate test .env
+        run: node ./scripts/generate-dotenv.cjs --tier=test
+
+      # Each test database is created from this template, which holds the
+      # uuid-ossp extension. See ops/dockerfiles/postgres.dev/setup-cord.sh.
+      - name: Create the template database
+        run: |
+          createdb template_radical_db
+          psql --set=ON_ERROR_STOP=1 template_radical_db \
+            -c 'CREATE EXTENSION "uuid-ossp"'
+          psql --set=ON_ERROR_STOP=1 \
+            -c "UPDATE pg_database SET datistemplate = true WHERE datname = 'template_radical_db'"
+
+      - name: Run tests
+        # The standard runner has 2 cores.
+        run: npm run test -- --ci --maxWorkers=2

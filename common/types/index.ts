@@ -735,6 +735,7 @@ export type CustomerServerAuthTokenData = {
 export type NotificationChannels = {
   slack: boolean;
   email: boolean;
+  teams: boolean;
 };
 
 export type CustomLinks = {
@@ -799,6 +800,7 @@ export type UserWithOrgDetails = {
   profilePictureURL: string | null;
   metadata: EntityMetadata;
   canBeNotifiedOnSlack: boolean;
+  canBeNotifiedOnTeams: boolean;
 };
 
 export type OutboundNotificationMetadata =

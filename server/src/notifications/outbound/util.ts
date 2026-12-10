@@ -18,6 +18,8 @@ import { isDefined } from 'common/util/index.ts';
 import type { NotificationReplyAction } from '@cord-sdk/types';
 import { getFileAttachmentEntities } from 'server/src/entity/message_attachment/MessageAttachmentLoader.ts';
 import { findSlackUserEmailMatch } from 'server/src/util/findSlackUserEmailMatch.ts';
+import { OrgEntity } from 'server/src/entity/org/OrgEntity.ts';
+import { findTeamsUserForNotification } from 'server/src/teams/users.ts';
 import { injectDeeplinkQueryParamsV1 } from 'server/src/deep_link_threads/index.ts';
 import type { MessageEntity } from 'server/src/entity/message/MessageEntity.ts';
 
@@ -89,12 +91,18 @@ export async function getNotificationPreference(
       target.id,
     );
 
+  const org = await OrgEntity.findByPk(orgID);
+  const teamsUser = org
+    ? await findTeamsUserForNotification(org, target)
+    : null;
+
   const notificationChannels = getNotificationChannels(
     notificationChannelPreference,
     target.id,
     !!target.email,
     !!(await loadLinkedSlackUserOrgScoped(target, context, orgID)) ||
       !!emailMatchedSlackUserID,
+    !!teamsUser,
   );
 
   const emailNotificationsEnabled = await getTypedFeatureFlagValue(
@@ -115,6 +123,8 @@ export async function getNotificationPreference(
       emailNotificationsEnabled &&
       context.application?.enableEmailNotifications,
     isSlackNotification: notificationChannels.slack,
+    isTeamsNotification: notificationChannels.teams,
+    teamsUserID: teamsUser?.id,
   };
 }
 
@@ -208,15 +218,19 @@ export async function generateOutboundNotificationData({
     target,
   ).then((value) => value?.id);
 
-  const { isEmailNotification, isSlackNotification } =
-    await getNotificationPreference(
-      context,
-      target,
-      orgID,
-      emailMatchedSlackUserID,
-    );
+  const {
+    isEmailNotification,
+    isSlackNotification,
+    isTeamsNotification,
+    teamsUserID,
+  } = await getNotificationPreference(
+    context,
+    target,
+    orgID,
+    emailMatchedSlackUserID,
+  );
 
-  if (!isEmailNotification && !isSlackNotification) {
+  if (!isEmailNotification && !isSlackNotification && !isTeamsNotification) {
     return;
   }
 
@@ -248,6 +262,8 @@ export async function generateOutboundNotificationData({
     targetOrgMember,
     isEmailNotification,
     isSlackNotification,
+    isTeamsNotification,
+    teamsUserID,
     sender,
     org,
     partnerDetails,

@@ -58,6 +58,49 @@ export class OrgMutator {
     });
   }
 
+  async findOrCreateTeamsOrg({
+    name,
+    domain,
+    externalID,
+    state,
+  }: {
+    name: string;
+    domain: string;
+    externalID: string;
+    state: OrgEntityState;
+  }) {
+    if (this.viewer.userID !== SERVICE_USER_ID) {
+      throw new Error('Only a service user can create orgs.');
+    }
+
+    // The org is the shared tenant record. The delegated grant belongs to each
+    // platform org's own teams_linked_orgs row, not to this org.
+    const [org] = await OrgEntity.findOrCreate({
+      where: {
+        externalProvider: AuthProviderType.TEAMS,
+        externalID,
+        platformApplicationID: null,
+        customSlackAppID: null,
+      },
+      defaults: {
+        name,
+        domain,
+        externalProvider: AuthProviderType.TEAMS,
+        externalID,
+        externalAuthData: null,
+        state,
+        customSlackAppID: null,
+      },
+    });
+    // A tenant that was deactivated when its last platform org disconnected
+    // becomes active again on reconnect.
+    if (org.state !== state) {
+      org.state = state;
+      await org.save();
+    }
+    return org;
+  }
+
   async toggleInternalFlag(orgID: UUID) {
     const org = await OrgEntity.findByPk(orgID);
     if (!org) {

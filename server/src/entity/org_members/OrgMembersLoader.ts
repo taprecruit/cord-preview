@@ -212,10 +212,21 @@ export class OrgMembersLoader {
 
     const linkedOrgID =
       await context.loaders.linkedOrgsLoader.getConnectedSlackOrgID(orgID);
-    if (!linkedOrgID) {
+    if (linkedOrgID) {
+      const slackMembership = await this.loadUserOrgMembership(
+        userID,
+        linkedOrgID,
+      );
+      if (slackMembership) {
+        return slackMembership;
+      }
+    }
+    const teamsOrgID =
+      await context.loaders.linkedOrgsLoader.getConnectedTeamsOrgID(orgID);
+    if (!teamsOrgID) {
       return null;
     }
-    return await this.loadUserOrgMembership(userID, linkedOrgID);
+    return await this.loadUserOrgMembership(userID, teamsOrgID);
   }
 
   async loadNotifiableOrgMembers(limit: number | undefined) {

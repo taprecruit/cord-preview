@@ -5,6 +5,8 @@ import { GraphQLDateTime } from 'server/src/util/graphql-iso-date.js';
 import GraphQLUUID from 'server/src/util/graphql-type-uuid.js';
 import { shareThreadToEmailResolver } from 'server/src/public/mutations/share_thread_to_email.ts';
 import { addThreadToSelectedSlackChannelResolver } from 'server/src/public/mutations/add_thread_to_slack_channel.ts';
+import { disconnectTeamsMutationResolver } from 'server/src/public/mutations/disconnect_teams.ts';
+import { addThreadToSelectedTeamsChannelResolver } from 'server/src/public/mutations/add_thread_to_teams_channel.ts';
 import { createFileMutationResolver } from 'server/src/public/mutations/create_file.ts';
 import { createMessageReactionResolver } from 'server/src/public/mutations/create_reaction.ts';
 import { createThreadMessageResolver } from 'server/src/public/mutations/create_thread_message.ts';
@@ -18,6 +20,10 @@ import { setTypingMutationResolver } from 'server/src/public/mutations/set_typin
 import { updateMessageResolver } from 'server/src/public/mutations/update_message.ts';
 import { featureFlagsQueryResolver } from 'server/src/public/queries/feature_flags.ts';
 import { pingQueryResolver } from 'server/src/public/queries/ping.ts';
+import {
+  teamsChannelsQueryResolver,
+  teamsConnectionQueryResolver,
+} from 'server/src/public/queries/teams.ts';
 import { taskQueryResolver } from 'server/src/public/queries/task.ts';
 import { threadQueryResolver } from 'server/src/public/queries/thread.ts';
 import {
@@ -233,6 +239,8 @@ export const allResolvers: Resolvers = {
   UUID: GraphQLUUID,
   JsonObjectReducerData: JsonObjectReducerDataScalarType,
 
+  TeamsChannel: {},
+  TeamsConnection: {},
   Query: checkIfUserIsBlocked({
     viewer: viewerQueryResolver,
     organization: organizationQueryResolver,
@@ -255,6 +263,8 @@ export const allResolvers: Resolvers = {
     messageContentSearch: messageContentSearchResolver,
     orgMembersByExternalIDPaginated: orgMembersByExtIDPaginatedResolver,
     viewerIdentity: viewerIdentityQueryResolver,
+    teamsChannels: teamsChannelsQueryResolver,
+    teamsConnection: teamsConnectionQueryResolver,
   }),
   Mutation: checkIfUserIsBlocked({
     logEvents: logEventsMutationResolver,
@@ -274,6 +284,8 @@ export const allResolvers: Resolvers = {
     createMessageReaction: createMessageReactionResolver,
     deleteMessageReaction: deleteMessageReactionMutationResolver,
     addThreadToSlackChannel: addThreadToSelectedSlackChannelResolver,
+    addThreadToTeamsChannel: addThreadToSelectedTeamsChannelResolver,
+    disconnectTeams: disconnectTeamsMutationResolver,
     setPreference: setPreferenceMutationResolver,
     setFileUploadStatus: setFileUploadStatusMutationResolver,
     setSubscribed: setSubscribedMutationResolver,

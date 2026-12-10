@@ -922,8 +922,10 @@ export type AutocompleteQueryResult = {
       profilePictureURL: Nullable<string>;
       metadata: Metadata;
       canBeNotifiedOnSlack: boolean;
+      canBeNotifiedOnTeams: boolean;
       linkedUserID: Nullable<UUID>;
       slackUserWithMatchingEmail: Nullable<UUID>;
+      teamsUserWithMatchingEmail: Nullable<UUID>;
     }>;
     linkedOrganization: Nullable<{
       usersWithOrgDetails: Array<{
@@ -936,6 +938,21 @@ export type AutocompleteQueryResult = {
         profilePictureURL: Nullable<string>;
         metadata: Metadata;
         canBeNotifiedOnSlack: boolean;
+        canBeNotifiedOnTeams: boolean;
+      }>;
+    }>;
+    linkedTeamsOrganization: Nullable<{
+      usersWithOrgDetails: Array<{
+        id: UUID;
+        externalID: string;
+        displayName: string;
+        fullName: string;
+        name: Nullable<string>;
+        shortName: Nullable<string>;
+        profilePictureURL: Nullable<string>;
+        metadata: Metadata;
+        canBeNotifiedOnSlack: boolean;
+        canBeNotifiedOnTeams: boolean;
       }>;
     }>;
   }>;

@@ -22,8 +22,10 @@ query AutocompleteQuery(
       profilePictureURL
       metadata
       canBeNotifiedOnSlack
+      canBeNotifiedOnTeams
       linkedUserID
       slackUserWithMatchingEmail
+      teamsUserWithMatchingEmail
     }
     linkedOrganization {
       usersWithOrgDetails(
@@ -40,6 +42,25 @@ query AutocompleteQuery(
         profilePictureURL
         metadata
         canBeNotifiedOnSlack
+        canBeNotifiedOnTeams
+      }
+    }
+    linkedTeamsOrganization {
+      usersWithOrgDetails(
+        nameQuery: $nameQuery
+        sortUsersBy: $sortUsersBy
+        sortUsersDirection: $sortUsersDirection
+      ) {
+        id
+        externalID
+        displayName
+        fullName
+        name
+        shortName
+        profilePictureURL
+        metadata
+        canBeNotifiedOnSlack
+        canBeNotifiedOnTeams
       }
     }
   }

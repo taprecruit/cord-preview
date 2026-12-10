@@ -146,6 +146,17 @@ export type ConnectToSlackCallback = (success: boolean) => void;
 /**
  * Options for the `connectToSlack` function in the User API.
  */
+export type ConnectToTeamsOptions = {
+  /**
+   * Called when the JobNav Comments consent popup finishes. Closing the popup does not call this.
+   */
+  onCompleteOAuth?: (success: boolean) => void;
+  /**
+   * The group the user should connect in. The viewer must be a member of the group.
+   */
+  groupID?: string;
+};
+
 export type ConnectToSlackOptions = {
   /**
    * This callback will be called once the user has finished/cancelled
@@ -170,6 +181,20 @@ export type DisconnectSlackWorkspaceOptions = {
   /**
    * The group the user will disconnect the Slack workspace from.  The viewer must be a member of the
    * group in order for the disconnection flow to trigger.
+   */
+  groupID?: string;
+};
+
+/** Options for the `disconnectTeams` function in the User API */
+export type DisconnectTeamsOptions = {
+  /**
+   * The argument passed to the callback will tell you whether the group has
+   * successfully been disconnected from Teams.
+   */
+  onDisconnect?: (success: boolean) => void;
+  /**
+   * The group to disconnect from Teams. The viewer must be a member of the
+   * group.
    */
   groupID?: string;
 };
@@ -420,6 +445,12 @@ export interface ICordUserSDK {
   connectToSlack(options?: ConnectToSlackOptions): Promise<void>;
 
   /**
+   * Opens the JobNav Comments consent popup for this user and group.
+   * Does nothing when the group is already connected.
+   */
+  connectToTeams(options?: ConnectToTeamsOptions): Promise<void>;
+
+  /**
    * This method will disconnect the Slack workspace from the Cord group.
    * This means all users who were connected to Slack will also be disconnected.
    * @example Overview
@@ -434,6 +465,14 @@ export interface ICordUserSDK {
   disconnectSlackWorkspace(
     options?: DisconnectSlackWorkspaceOptions,
   ): Promise<boolean>;
+
+  /**
+   * Disconnects the group from JobNav Comments in Microsoft Teams. Threads
+   * shared to Teams stop syncing and people from the Teams directory are no
+   * longer offered in @-mentions for this group.
+   * @returns A promise that resolves to whether the group is now disconnected.
+   */
+  disconnectTeams(options?: DisconnectTeamsOptions): Promise<boolean>;
 
   /**
    * This method allows searching for users with various options.

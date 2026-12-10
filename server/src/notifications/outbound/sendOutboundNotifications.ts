@@ -10,6 +10,9 @@ import type {
   SendThreadActionSlackNotificationData,
 } from 'server/src/asyncTier/jobs/sendSlackNotificationWithDelay.ts';
 import { sendSlackNotificationWithDelay } from 'server/src/asyncTier/jobs/sendSlackNotificationWithDelay.ts';
+import type { SendTeamsNotificationData } from 'server/src/asyncTier/jobs/sendTeamsNotificationWithDelay.ts';
+import { sendTeamsNotificationWithDelay } from 'server/src/asyncTier/jobs/sendTeamsNotificationWithDelay.ts';
+import { plainTextFromMessageContent } from 'server/src/teams/message.ts';
 import { detailsForDisplay } from 'server/src/entity/user/util.ts';
 import type { NotificationReplyAction } from '@cord-sdk/types';
 import { headerText as getMentionNotificationHeader } from 'server/src/notifications/types/reply.ts';
@@ -193,6 +196,20 @@ export async function sendOutboundNotification(
         });
       }
     }
+
+    await enqueueTeamsNotification({
+      context,
+      base: baseNotificationData,
+      userID,
+      targetUserID,
+      message,
+      actionText,
+      actionIcon,
+      providerName,
+      allImageURLs,
+      nonImageFileAttachmentNames,
+      notificationType,
+    });
   }
 
   if (notificationType === 'thread_action') {
@@ -284,5 +301,115 @@ export async function sendOutboundNotification(
         });
       }
     }
+
+    await enqueueTeamsNotification({
+      context,
+      base: baseNotificationData,
+      userID,
+      targetUserID,
+      message,
+      actionText,
+      actionIcon,
+      providerName,
+      allImageURLs: [],
+      nonImageFileAttachmentNames: [],
+      notificationType,
+    });
+  }
+}
+
+type OutboundNotificationBase = NonNullable<
+  Awaited<ReturnType<typeof generateOutboundNotificationData>>
+>;
+
+async function enqueueTeamsNotification({
+  context,
+  base,
+  userID,
+  targetUserID,
+  message,
+  actionText,
+  actionIcon,
+  providerName,
+  allImageURLs,
+  nonImageFileAttachmentNames,
+  notificationType,
+}: {
+  context: RequestContext;
+  base: OutboundNotificationBase;
+  userID: UUID;
+  targetUserID: UUID;
+  message: MessageEntity;
+  actionText: string;
+  actionIcon: Parameters<
+    typeof buildOutboundEmailNotificationData
+  >[0]['actionIcon'];
+  providerName: string | undefined;
+  allImageURLs: string[];
+  nonImageFileAttachmentNames: string[];
+  notificationType: 'reply' | 'thread_action';
+}) {
+  const {
+    isTeamsNotification,
+    isEmailNotification,
+    teamsUserID,
+    sender,
+    target,
+    targetOrgMember,
+    thread,
+    partnerDetails,
+    pageURL,
+    org,
+  } = base;
+  if (!isTeamsNotification || !teamsUserID) {
+    return;
+  }
+  // The email only goes out if the DM cannot be delivered, and not at all when
+  // the person already gets email notifications.
+  const emailFallback =
+    !isEmailNotification && target.email
+      ? ((await buildOutboundEmailNotificationData({
+          context,
+          message,
+          sender,
+          orgID: org.id,
+          target,
+          actionText,
+          actionIcon,
+          targetOrgMember,
+          thread,
+          providerName,
+          partnerDetails,
+          allImageURLs,
+          nonImageFileAttachmentNames,
+          notificationType,
+          pageURL,
+          userID,
+        })) ?? null)
+      : null;
+  const sendingUsername = (await detailsForDisplay(sender, context))
+    .displayName;
+  const teamsData: SendTeamsNotificationData = {
+    viewerUserID: context.session.viewer.userID,
+    viewerOrgID: org.id,
+    viewerPlatformApplicationID: context.session.viewer.platformApplicationID,
+    senderName: sendingUsername,
+    targetTeamsUserID: teamsUserID,
+    platformTargetUserID: targetUserID,
+    messageID: message.id,
+    actionText,
+    messageText: plainTextFromMessageContent(message.content),
+    imageURLs: allImageURLs,
+    pageURL: pageURL ?? null,
+    emailFallback,
+  };
+  if (process.env.IS_TEST) {
+    await sendTeamsNotificationWithDelay(teamsData);
+  } else if (process.env.NODE_ENV === 'development') {
+    setTimeoutAsync(() => sendTeamsNotificationWithDelay(teamsData), 1 * 1000);
+  } else {
+    await submitAsync('sendTeamsNotificationWithDelay', teamsData, {
+      startAfter: 10,
+    });
   }
 }

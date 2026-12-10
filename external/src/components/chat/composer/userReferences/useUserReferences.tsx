@@ -3,7 +3,7 @@ import type { Editor } from 'slate';
 import { Range } from 'slate';
 import { ReactEditor } from 'slate-react';
 import { debounce } from 'radash';
-import type { UserWithOrgDetails, UUID } from 'common/types/index.ts';
+import type { UUID } from 'common/types/index.ts';
 import { UserReference } from 'common/types/index.ts';
 import { useLazyAutocompleteQuery } from 'external/src/graphql/operations.ts';
 import { getUserReferenceSearchParameters } from 'external/src/components/chat/composer/userReferences/util.ts';
@@ -14,6 +14,7 @@ import { NudgeType } from 'external/src/lib/nudge.ts';
 import { useNudgeState } from 'external/src/effects/useNudgeState.ts';
 import { useUpdatingRef } from 'external/src/effects/useUpdatingRef.ts';
 import { ConnectToSlackMenuItem } from 'external/src/components/ConnectToSlackMenuItem.tsx';
+import { ConnectToTeamsMenuItem } from 'external/src/components/ConnectToTeamsMenuItem.tsx';
 import { UnshownUserCountText } from 'external/src/components/UnshownUserCountText.tsx';
 import { UserReferenceSuggestions2 } from 'external/src/components/2/UserReferenceSuggestions2.tsx';
 import { useContextThrowingIfNoProvider } from 'external/src/effects/useContextThrowingIfNoProvider.ts';
@@ -21,7 +22,9 @@ import { ConfigurationContext } from 'external/src/context/config/ConfigurationC
 
 import { UsersContext } from 'external/src/context/users/UsersContext.tsx';
 import { MAX_NAME_FILTERED_AUTOCOMPLETE_ORG_USERS } from 'common/const/Api.ts';
+import { consolidateMentionUsers } from 'external/src/components/chat/composer/userReferences/consolidateMentionUsers.ts';
 import { useIsSlackConnected } from 'external/src/effects/useIsSlackConnected.ts';
+import { useIsTeamsConnected } from 'external/src/effects/useIsTeamsConnected.ts';
 import { PageContext } from 'external/src/context/page/PageContext.ts';
 
 const emptyArr: UUID[] = [];
@@ -51,6 +54,11 @@ export const useUserReferences = ({
   const { enableTasks } = useContextThrowingIfNoProvider(ConfigurationContext);
 
   const { isOrgConnected } = useIsSlackConnected();
+  const {
+    available: isTeamsAvailable,
+    teamsReady: isTeamsOrgConnected,
+    needsReconnect: teamsNeedsReconnect,
+  } = useIsTeamsConnected();
 
   const connectToSlackPrompt = useMemo(() => {
     // The `ConnectToSlackMenuItem` component will render as nothing if the
@@ -62,6 +70,17 @@ export const useUserReferences = ({
       />
     );
   }, [editor, isOrgConnected]);
+
+  const connectToTeamsPrompt = useMemo(() => {
+    // Renders nothing when this deployment has no Teams support, or once the
+    // viewer's org is linked to a Teams org.
+    return (
+      <ConnectToTeamsMenuItem
+        editor={editor}
+        hidden={!isTeamsAvailable || isTeamsOrgConnected}
+      />
+    );
+  }, [editor, isTeamsAvailable, isTeamsOrgConnected]);
 
   const pageContext = useContextThrowingIfNoProvider(PageContext);
 
@@ -84,47 +103,16 @@ export const useUserReferences = ({
       return { userReferenceUsers: [], unshownUserCount: undefined };
     }
 
-    let consolidatedUsersFromBackend: UserWithOrgDetails[];
-
-    // IDs of Slack users which are already linked to or email matched with a
-    // platform user that has been loaded.  Note that this is only based on which
-    // platform users are returned by the search - it is possible that e.g. a
-    // platform user is linked to a Slack user but they have different names in the
-    // db - the Slack user could be returned but not the platform user, and we would
-    // show the Slack profile (whereas previously we would show the platform user,
-    // albeit probably with Slack profile details)
-    const slackUserIdsNotToInclude = new Set<UUID>();
-    const deduplicatedUsers = [];
-
-    if (!autocompleteData.organizationByExternalID.linkedOrganization) {
-      // No linked org - just return all platform users
-      consolidatedUsersFromBackend =
-        autocompleteData.organizationByExternalID.usersWithOrgDetails;
-    } else {
-      // Linked org: we need to show platform users and Slack users which aren't
-      // explicitly or implicitly (email) linked to the platform users we found
-      for (const platformUser of autocompleteData.organizationByExternalID
-        .usersWithOrgDetails) {
-        deduplicatedUsers.push(platformUser);
-        if (platformUser.linkedUserID) {
-          slackUserIdsNotToInclude.add(platformUser.linkedUserID);
-        }
-        if (platformUser.slackUserWithMatchingEmail) {
-          slackUserIdsNotToInclude.add(platformUser.slackUserWithMatchingEmail);
-        }
-      }
-      for (const slackUser of autocompleteData.organizationByExternalID
-        .linkedOrganization.usersWithOrgDetails) {
-        if (!slackUserIdsNotToInclude.has(slackUser.id)) {
-          deduplicatedUsers.push(slackUser);
-        }
-      }
-      consolidatedUsersFromBackend = deduplicatedUsers;
-    }
-
-    const usersToShow = consolidatedUsersFromBackend
-      .filter((u) => !excludedUserIDs.includes(u.id))
-      .slice(0, MAX_NAME_FILTERED_AUTOCOMPLETE_ORG_USERS * 2);
+    const org = autocompleteData.organizationByExternalID;
+    // Linked Slack is often null. Directory users are ordered first so they
+    // fall inside the five rows the menu actually paints.
+    const usersToShow = consolidateMentionUsers({
+      platformUsers: org.usersWithOrgDetails,
+      slackUsers: org.linkedOrganization?.usersWithOrgDetails ?? [],
+      teamsUsers: org.linkedTeamsOrganization?.usersWithOrgDetails ?? [],
+      excludedUserIDs,
+      limit: MAX_NAME_FILTERED_AUTOCOMPLETE_ORG_USERS * 3,
+    });
 
     return {
       userReferenceUsers: usersToShow,
@@ -158,7 +146,13 @@ export const useUserReferences = ({
     throttledFetch(userReferenceSearch);
     // isSlackWorkspaceConnected is added to the dependency array to make sure
     // we refetch when a user connects or disconnects from Slack
-  }, [throttledFetch, userReferenceSearch, isOrgConnected]);
+  }, [
+    throttledFetch,
+    userReferenceSearch,
+    isOrgConnected,
+    isTeamsOrgConnected,
+    teamsNeedsReconnect,
+  ]);
 
   const { dismissNudge } = useNudgeState();
 
@@ -258,6 +252,7 @@ export const useUserReferences = ({
         setUserReferenceIndex={setSelectedUserReferenceIndex}
         onSuggestionClicked={insertUserReference}
         connectToSlackPrompt={connectToSlackPrompt}
+        connectToTeamsPrompt={connectToTeamsPrompt}
         unshownUserCountLine={unshownUserCountLine}
       />
     );
@@ -266,6 +261,7 @@ export const useUserReferences = ({
     selectedUserReferenceIndex,
     userReferenceUsers,
     connectToSlackPrompt,
+    connectToTeamsPrompt,
     unshownUserCountLine,
   ]);
 

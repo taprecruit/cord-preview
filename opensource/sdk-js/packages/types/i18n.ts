@@ -48,6 +48,8 @@ export const resources = {
       remove_file_action: 'Remove',
       // The text of the button that initiates the Slack linking flow
       connect_to_slack_action: 'Connect your Slack team',
+      // The text of the button that initiates the Teams linking flow
+      connect_to_teams_action: 'Connect Teams',
       // The instructions shown in a message while the Slack linking flow is in
       // progress
       slack_follow_instructions: 'Follow the instructions',
@@ -114,6 +116,25 @@ export const resources = {
       // The text shown when sharing a thread to Slack fails for an unknown reason
       share_via_slack_action_failure:
         'Error sharing to Slack, please try again',
+      // The text of the menu item that shares a thread to a Microsoft Teams
+      // channel
+      share_to_teams_action: 'Share to Teams',
+      // The text of the menu item that starts the Teams linking flow when the
+      // group is not yet connected to Teams
+      connect_teams_action: 'Connect Teams to share',
+      // The text shown while the list of Teams channels is loading
+      teams_channels_loading: 'Loading channels',
+      // The text shown when no Teams channel has the app installed
+      teams_channels_empty: 'Install the Teams app in a team to share',
+      // The text shown on a Teams channel while the thread is being shared
+      teams_sharing: 'Sharing…',
+      // The text shown when sharing a thread to Teams fails for an unknown
+      // reason
+      share_to_teams_action_failure: 'Error sharing to Teams, please try again',
+      // The text shown after a thread was shared to a Teams channel
+      share_to_teams_action_success: 'Shared to Teams',
+      // The text of the menu item to go back from the Teams channel list
+      teams_back_action: 'Back',
       // The text of the menu item that shares a thread by email
       share_via_email_action: 'Share via email',
       // The text of the button that shares a thread by email

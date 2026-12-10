@@ -51,6 +51,7 @@ type Props<I extends object> = {
   setSelectedIndex: (index: number) => void;
   itemStyle?: CSSProperties | ((item: I) => CSSProperties);
   connectToSlackPrompt?: JSX.Element | null;
+  connectToTeamsPrompt?: JSX.Element | null;
   unshownUserCountLine?: JSX.Element | null;
 };
 
@@ -65,6 +66,7 @@ export const InlineMenu = <I extends object>({
   setSelectedIndex,
   itemStyle,
   connectToSlackPrompt,
+  connectToTeamsPrompt,
   unshownUserCountLine,
 }: Props<I>) => {
   const classes = useStyles();
@@ -98,6 +100,7 @@ export const InlineMenu = <I extends object>({
           <li key="unshownUserCount">{unshownUserCountLine}</li>
         )}
         {connectToSlackPrompt}
+        {connectToTeamsPrompt}
       </ul>
     </div>
   );

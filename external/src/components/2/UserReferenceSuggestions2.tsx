@@ -15,6 +15,10 @@ import { useContextThrowingIfNoProvider } from 'external/src/effects/useContextT
 import { withNewCSSComponentMaybe } from 'external/src/components/ui3/withNewComponent.tsx';
 import { newUserReferenceSuggestionsConfig } from 'external/src/components/ui3/composer/UserReferenceSuggestions.tsx';
 import { userToUserData } from 'common/util/convertToExternal/user.ts';
+import {
+  MENTION_MENU_VISIBLE_ROWS,
+  mentionIconForUser,
+} from 'external/src/components/chat/composer/userReferences/consolidateMentionUsers.ts';
 
 type Props = {
   users: UserWithOrgDetails[];
@@ -22,11 +26,11 @@ type Props = {
   setUserReferenceIndex: (idx: number) => void;
   onSuggestionClicked: (index: number) => void;
   connectToSlackPrompt: React.ReactElement<typeof Button2> | null;
+  connectToTeamsPrompt: React.ReactElement<typeof Button2> | null;
   unshownUserCountLine?: React.ReactElement<typeof MenuItem2> | null;
 };
 
 const ROW_HEIGHT = 40;
-const MAX_ROWS_TO_SHOW = 5;
 
 export const UserReferenceSuggestions2 = withNewCSSComponentMaybe(
   newUserReferenceSuggestionsConfig,
@@ -36,6 +40,7 @@ export const UserReferenceSuggestions2 = withNewCSSComponentMaybe(
     setUserReferenceIndex,
     onSuggestionClicked,
     connectToSlackPrompt,
+    connectToTeamsPrompt,
     unshownUserCountLine,
   }: Props) {
     const listRef = useRef<FixedSizeList>(null);
@@ -59,7 +64,9 @@ export const UserReferenceSuggestions2 = withNewCSSComponentMaybe(
         <Menu2 fullWidth>
           <List
             ref={listRef}
-            height={Math.min(users.length, MAX_ROWS_TO_SHOW) * ROW_HEIGHT}
+            height={
+              Math.min(users.length, MENTION_MENU_VISIBLE_ROWS) * ROW_HEIGHT
+            }
             itemSize={ROW_HEIGHT}
             width="100%"
             itemCount={users.length}
@@ -70,6 +77,7 @@ export const UserReferenceSuggestions2 = withNewCSSComponentMaybe(
 
           {unshownUserCountLine ?? null}
           {connectToSlackPrompt}
+          {connectToTeamsPrompt}
         </Menu2>
       </>
     );
@@ -110,7 +118,7 @@ const UserMentionRow = React.memo(function UserMentionRow({
       style={style}
       leftItem={<Avatar2 size="l" user={userToUserData(user)} />}
       label={displayName}
-      iconAfterLabel={user.canBeNotifiedOnSlack ? 'Slack' : undefined}
+      iconAfterLabel={mentionIconForUser(user)}
       subtitle={fullName && fullName !== displayName ? fullName : undefined}
       onClick={(event: React.MouseEvent) => {
         event.stopPropagation();

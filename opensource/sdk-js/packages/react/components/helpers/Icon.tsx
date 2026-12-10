@@ -12,6 +12,7 @@ import { ChatAddIcon as ChatAdd } from '../../common/icons/customIcons/ChatAddIc
 import { CrossIcon as Cross } from '../../common/icons/customIcons/CrossIcon.js';
 import { CursorIcon as Cursor } from '../../common/icons/customIcons/CursorIcon.js';
 import { SlackIcon as Slack } from '../../common/icons/customIcons/SlackIcon.js';
+import { TeamsIcon as Teams } from '../../common/icons/customIcons/TeamsIcon.js';
 // eslint-disable-next-line @cspell/spellchecker
 import { SlackColourIcon as SlackColour } from '../../common/icons/customIcons/SlackColourIcon.js';
 import { AsanaIcon as Asana } from '../../common/icons/customIcons/AsanaIcon.js';
@@ -52,6 +53,7 @@ const CUSTOM_ICONS = {
   DownSolid,
   Slack,
   SlackColour,
+  Teams,
   Asana,
   Linear,
   Jira,
