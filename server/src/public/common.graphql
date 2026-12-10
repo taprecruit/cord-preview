@@ -320,7 +320,11 @@ type UserWithOrgDetails {
   linkedUserID: UUID
 
   canBeNotifiedOnSlack: Boolean!
+  # True for a Teams directory user, or a platform user linked to one.
+  canBeNotifiedOnTeams: Boolean!
   slackUserWithMatchingEmail: UUID
+  # Teams user linked to this platform user. Email matches stay in the list.
+  teamsUserWithMatchingEmail: UUID
 }
 
 input PresenceLiveQueryInput {
@@ -609,6 +613,7 @@ type Organization {
   joinedSlackChannels: [SlackChannelSchema!]!
   recentlyActiveThreads: [Thread!]!
   linkedOrganization: LinkedOrganization
+  linkedTeamsOrganization: LinkedOrganization
   metadata: Metadata!
 }
 

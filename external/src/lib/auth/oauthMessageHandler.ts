@@ -1,4 +1,4 @@
-import { APP_ORIGIN } from 'common/const/Urls.ts';
+import { API_ORIGIN, APP_ORIGIN } from 'common/const/Urls.ts';
 
 type CreateOauthMessageHandlerProps = {
   onComplete: () => void;
@@ -46,4 +46,36 @@ export function listenForSlackOAuthMessages({
     window.removeEventListener('message', oauthMessageHandler);
 
   return stopListening;
+}
+
+export function listenForTeamsOAuthMessages({
+  onComplete,
+  onError,
+  onCancelled,
+}: CreateOauthMessageHandlerProps) {
+  const oauthMessageHandler = (event: MessageEvent<unknown>) => {
+    const isValidMessage =
+      event.origin === API_ORIGIN &&
+      typeof event.data === 'object' &&
+      event.data !== null &&
+      'service' in event.data &&
+      event.data.service === 'teams' &&
+      'message' in event.data;
+
+    if (isValidMessage) {
+      switch (event.data.message) {
+        case 'oauth_flow_complete':
+          onComplete();
+          break;
+        case 'oauth_flow_error':
+          onError();
+          break;
+        case 'oauth_flow_cancelled':
+          onCancelled();
+          break;
+      }
+    }
+  };
+  window.addEventListener('message', oauthMessageHandler);
+  return () => window.removeEventListener('message', oauthMessageHandler);
 }

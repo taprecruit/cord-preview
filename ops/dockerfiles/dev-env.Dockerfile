@@ -4,7 +4,7 @@
 # Only dependencies are baked in; the source tree is bind-mounted at runtime
 # (see docker-compose.dev-env.yml) and built in watch mode by
 # ops/dev-env-start.sh.
-FROM node:26-bookworm
+FROM public.ecr.aws/docker/library/node:26-bookworm
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends postgresql-client \

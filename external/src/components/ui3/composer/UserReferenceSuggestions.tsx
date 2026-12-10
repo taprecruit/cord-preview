@@ -14,6 +14,10 @@ import { IdentityContext } from 'external/src/context/identity/IdentityContext.t
 import { useContextThrowingIfNoProvider } from 'external/src/effects/useContextThrowingIfNoProvider.ts';
 import { userReferenceSuggestionsMenu } from 'external/src/components/ui3/composer/Composer.classnames.ts';
 import { userToUserData } from 'common/util/convertToExternal/user.ts';
+import {
+  MENTION_MENU_VISIBLE_ROWS,
+  mentionIconForUser,
+} from 'external/src/components/chat/composer/userReferences/consolidateMentionUsers.ts';
 
 type Props = {
   users: UserWithOrgDetails[];
@@ -21,11 +25,11 @@ type Props = {
   setUserReferenceIndex: (idx: number) => void;
   onSuggestionClicked: (index: number) => void;
   connectToSlackPrompt: React.ReactElement<typeof Button> | null;
+  connectToTeamsPrompt: React.ReactElement<typeof Button> | null;
   unshownUserCountLine?: React.ReactElement<typeof MenuItem> | null;
 };
 
 const ROW_HEIGHT = 40;
-const MAX_ROWS_TO_SHOW = 5;
 
 export function UserReferenceSuggestions({
   users,
@@ -33,6 +37,7 @@ export function UserReferenceSuggestions({
   setUserReferenceIndex,
   onSuggestionClicked,
   connectToSlackPrompt,
+  connectToTeamsPrompt,
   unshownUserCountLine,
 }: Props) {
   const listRef = useRef<FixedSizeList>(null);
@@ -57,7 +62,9 @@ export function UserReferenceSuggestions({
       <Menu fullWidth className={userReferenceSuggestionsMenu}>
         <List
           ref={listRef}
-          height={Math.min(users.length, MAX_ROWS_TO_SHOW) * ROW_HEIGHT}
+          height={
+            Math.min(users.length, MENTION_MENU_VISIBLE_ROWS) * ROW_HEIGHT
+          }
           itemSize={ROW_HEIGHT}
           width="100%"
           itemCount={users.length}
@@ -68,6 +75,7 @@ export function UserReferenceSuggestions({
 
         {unshownUserCountLine ?? null}
         {connectToSlackPrompt}
+        {connectToTeamsPrompt}
       </Menu>
     </>
   );
@@ -115,7 +123,7 @@ const UserMentionRow = React.memo(function UserMentionRow({
       style={style}
       leftItem={<Avatar size="l" user={userToUserData(user)} />}
       label={viewer?.id === user.id ? viewerDisplayName : otherDisplayName}
-      iconAfterLabel={user.canBeNotifiedOnSlack ? 'Slack' : undefined}
+      iconAfterLabel={mentionIconForUser(user)}
       subtitle={subtitle}
       onClick={(event: React.MouseEvent) => {
         event.stopPropagation();

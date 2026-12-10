@@ -52,6 +52,10 @@ const {
   Query: _query,
   Mutation: _mutation,
   Subscription: _subscription,
+  // Public-schema types. The admin schema does not define them, and
+  // makeExecutableSchema rejects a resolver for a missing type.
+  TeamsChannel: _teamsChannel,
+  TeamsConnection: _teamsConnection,
   ...publicResolvers
 } = allResolvers;
 export const allAdminResolvers: Resolvers = {

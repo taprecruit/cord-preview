@@ -9,6 +9,9 @@ tsconfig.tsbuildinfo
 logs
 .DS_Store
 .env*
+# Teams sideload manifests embed Entra app ids. Generate them locally; do not commit ids.
+teams/jobnav/manifest.dev.json
+teams/jobnav/manifest.prod.json
 yarn-error.log
 dist
 .vscode

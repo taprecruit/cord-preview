@@ -39,6 +39,12 @@ import { EmailSubscriptionEntity } from 'server/src/entity/email_subscription/Em
 import { LinkedOrgsEntity } from 'server/src/entity/linked_orgs/LinkedOrgsEntity.ts';
 import { LinkedUsersEntity } from 'server/src/entity/linked_users/LinkedUsersEntity.ts';
 import { SlackMirroredThreadEntity } from 'server/src/entity/slack_mirrored_thread/SlackMirroredThreadEntity.ts';
+import { TeamsChannelEntity } from 'server/src/entity/teams_channel/TeamsChannelEntity.ts';
+import { TeamsConversationReferenceEntity } from 'server/src/entity/teams_conversation_reference/TeamsConversationReferenceEntity.ts';
+import { TeamsLinkedOrgEntity } from 'server/src/entity/teams_linked_org/TeamsLinkedOrgEntity.ts';
+import { TeamsMessageEntity } from 'server/src/entity/teams_message/TeamsMessageEntity.ts';
+import { TeamsMirroredThreadEntity } from 'server/src/entity/teams_mirrored_thread/TeamsMirroredThreadEntity.ts';
+import { TeamsUserLinkEntity } from 'server/src/entity/teams_user_link/TeamsUserLinkEntity.ts';
 import { MessageOutboundNotificationEntity } from 'server/src/entity/message_notification/MessageOutboundNotificationEntity.ts';
 import { ConsoleUserEntity } from 'server/src/entity/user/ConsoleUserEntity.ts';
 import { UserHiddenAnnotationsEntity } from 'server/src/entity/user_hidden_annotations/UserHiddenAnnotationsEntity.ts';
@@ -175,6 +181,12 @@ const apiSequelizeOptions: SequelizeOptions = {
     LinkedOrgsEntity,
     LinkedUsersEntity,
     SlackMirroredThreadEntity,
+    TeamsChannelEntity,
+    TeamsConversationReferenceEntity,
+    TeamsLinkedOrgEntity,
+    TeamsMessageEntity,
+    TeamsMirroredThreadEntity,
+    TeamsUserLinkEntity,
     MessageOutboundNotificationEntity,
     ConsoleUserEntity,
     UserHiddenAnnotationsEntity,

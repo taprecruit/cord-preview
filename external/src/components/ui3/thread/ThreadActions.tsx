@@ -1,5 +1,6 @@
 import { useCordTranslation } from '@cord-sdk/react';
 import { ShareToSlackMenuItem } from 'external/src/components/ui3/ShareToSlackMenuItem.tsx';
+import { ShareToTeamsMenuItem } from 'external/src/components/ui3/ShareToTeamsMenuItem.tsx';
 import { Icon } from 'external/src/components/ui3/icons/Icon.tsx';
 import type { UUID } from 'common/types/index.ts';
 import { useFeatureFlag } from 'external/src/effects/useFeatureFlag.ts';
@@ -17,6 +18,7 @@ import { getThreadSummary } from 'common/util/convertToExternal/thread.ts';
 type Props = {
   closeMenu: () => void;
   showSlackChannelSelectMenu: () => void;
+  showTeamsChannelSelectMenu: () => void;
   showShareToEmailMenu: () => void;
   threadID: UUID;
   markThreadAsRead?: (threadID: string) => void;
@@ -26,6 +28,7 @@ type Props = {
 export const ThreadActions = ({
   closeMenu,
   showSlackChannelSelectMenu,
+  showTeamsChannelSelectMenu,
   showShareToEmailMenu,
   threadID,
   markThreadAsRead,
@@ -65,6 +68,9 @@ export const ThreadActions = ({
       <ShareToSlackMenuItem
         showSlackChannelSelectMenu={showSlackChannelSelectMenu}
         isSlackWorkspaceConnected={isSlackWorkspaceConnected}
+      />
+      <ShareToTeamsMenuItem
+        showTeamsChannelSelectMenu={showTeamsChannelSelectMenu}
       />
       {emailSharingEnabled && (
         <MenuItem

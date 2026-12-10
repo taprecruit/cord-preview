@@ -1,11 +1,11 @@
 version: '3.8'
 services:
   predis:
-    image: redis:6.0.5-alpine
+    image: public.ecr.aws/docker/library/redis:6.0.9-alpine
     restart: always
 
   redis:
-    image: redis:6.0.5-alpine
+    image: public.ecr.aws/docker/library/redis:6.0.9-alpine
     restart: always
 
   server:

@@ -11,7 +11,11 @@ import { CheckboxAndLabel2 } from 'external/src/components/2/CheckboxAndLabel2.t
 import { SettingsSection2 } from 'external/src/components/ui2/SettingsSection2.tsx';
 import { ThirdPartyConnectionsButton2 } from 'external/src/components/2/ThirdPartyConnectionsButton2.tsx';
 import { ThirdPartyAuthButton2 } from 'external/src/components/2/ThirdPartyAuthButton2.tsx';
+import { BasicButtonWithUnderline2 } from 'external/src/components/ui2/BasicButtonWithUnderline2.tsx';
+import { useConnectWithTeams } from 'external/src/effects/useConnectWithTeams.ts';
+import { useIsTeamsConnected } from 'external/src/effects/useIsTeamsConnected.ts';
 import { DisconnectSlackTeam } from 'external/src/components/DisconnectSlackTeam.tsx';
+import { DisconnectTeams } from 'external/src/components/DisconnectTeams.tsx';
 import { Link2 } from 'external/src/components/ui2/Link2.tsx';
 import { useSettingsController } from 'external/src/components/useSettingsController.ts';
 import { Row2 } from 'external/src/components/ui2/Row2.tsx';
@@ -97,6 +101,15 @@ export const Settings2 = withNewCSSComponentMaybe(
   }: Props) {
     const classes = useStyles();
     const mondayTasks = useFeatureFlag(FeatureFlags.MONDAY_TASKS);
+    const {
+      available: teamsAvailable,
+      connected: teamsHasGrant,
+      teamsReady: teamsConnected,
+    } = useIsTeamsConnected();
+    const connectTeams = useConnectWithTeams({
+      onSuccess: () => undefined,
+      onError: () => undefined,
+    });
     const [openHacks, setOpenHacks] = useState(false);
 
     const settingStyles = useMemo(
@@ -203,15 +216,30 @@ export const Settings2 = withNewCSSComponentMaybe(
             </SettingsSection2>
           )}
 
-          {(showConnectSlackButton || enableTasks) && (
+          {(showConnectSlackButton ||
+            enableTasks ||
+            (teamsAvailable && !teamsConnected)) && (
             <SettingsSection2
               title="Integrations"
-              subtext="Add tasks to your comments, or share your comments and @mention teammates on Slack"
+              subtext={
+                teamsAvailable
+                  ? 'Add tasks to your comments, or share your comments and @mention teammates on Slack or Teams'
+                  : 'Add tasks to your comments, or share your comments and @mention teammates on Slack'
+              }
             >
               {showConnectSlackButton && (
                 <ThirdPartyAuthButton2
                   provider="slack"
                   onClick={handleClickConnectSlack}
+                />
+              )}
+              {teamsAvailable && !teamsConnected && (
+                <BasicButtonWithUnderline2
+                  label="Connect Teams"
+                  labelFontStyle="body"
+                  onClick={connectTeams}
+                  iconName="ChatText"
+                  iconPosition="start"
                 />
               )}
 
@@ -230,6 +258,7 @@ export const Settings2 = withNewCSSComponentMaybe(
           )}
 
           {showDisconnectSlackButton && <DisconnectSlackTeam />}
+          {teamsHasGrant && <DisconnectTeams />}
 
           {showHacks && (
             <Link2

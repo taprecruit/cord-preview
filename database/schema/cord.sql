@@ -255,7 +255,8 @@ CREATE TYPE user_state AS enum (
 
 CREATE TYPE profile_external_provider_type AS ENUM (
     'slack',
-    'platform'
+    'platform',
+    'teams'
 );
 
 CREATE TABLE users (
@@ -336,7 +337,8 @@ CREATE TYPE "org_state" AS enum (
 
 CREATE TYPE org_external_provider_type AS ENUM (
     'slack',
-    'platform'
+    'platform',
+    'teams'
 );
 
 CREATE TABLE orgs (
@@ -493,6 +495,80 @@ CREATE TABLE linked_users (
 );
 
 CREATE INDEX ON linked_users ("linkedUserID", "sourceUserID");
+
+-- Teams linking is separate from linked_orgs. linked_orgs.sourceOrgID is
+-- UNIQUE, so a platform org that is already linked to Slack cannot also use
+-- that table for a Teams tenant.
+CREATE TABLE teams_linked_orgs (
+    "sourceOrgID" uuid NOT NULL PRIMARY KEY REFERENCES orgs (id) ON DELETE CASCADE,
+    "teamsOrgID" uuid NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+    "mergerUserID" uuid REFERENCES users (id) ON DELETE SET NULL,
+    -- The delegated grant of this platform org's Teams connection. It lives
+    -- here, not on the shared tenant org, so two platform orgs linking the same
+    -- tenant keep separate grants.
+    "refreshToken" text,
+    scopes text,
+    "needsReauth" boolean NOT NULL DEFAULT false,
+    "connectedAt" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK ("sourceOrgID" <> "teamsOrgID")
+);
+
+CREATE TABLE teams_user_links (
+    "sourceUserID" uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    "sourceOrgID" uuid NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+    "teamsUserID" uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    "teamsOrgID" uuid NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+    PRIMARY KEY ("sourceUserID", "sourceOrgID"),
+    CHECK ("sourceUserID" <> "teamsUserID")
+);
+
+CREATE TABLE teams_channels (
+    -- The platform org whose Teams connection listed this channel.
+    "sourceOrgID" uuid NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+    "teamID" text NOT NULL,
+    "channelID" text NOT NULL,
+    name text NOT NULL,
+    "membershipType" text NOT NULL,
+    added boolean NOT NULL DEFAULT false,
+    PRIMARY KEY ("sourceOrgID", "teamID", "channelID")
+);
+
+CREATE TABLE teams_messages (
+    "teamsOrgID" uuid NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+    "teamID" text NOT NULL,
+    "channelID" text NOT NULL,
+    "teamsMessageID" text NOT NULL,
+    "messageID" uuid NOT NULL,
+    "sharerOrgID" uuid NOT NULL,
+    "sharerUserID" uuid NOT NULL,
+    timestamp timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY ("channelID", "teamsMessageID")
+);
+
+CREATE TABLE teams_mirrored_threads (
+    "threadID" uuid NOT NULL PRIMARY KEY,
+    "threadOrgID" uuid NOT NULL,
+    "teamsOrgID" uuid NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+    "teamID" text NOT NULL,
+    "channelID" text NOT NULL,
+    "teamsRootMessageID" text NOT NULL,
+    "conversationID" text NOT NULL,
+    "serviceUrl" text NOT NULL,
+    timestamp timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE teams_conversation_references (
+    id uuid NOT NULL PRIMARY KEY DEFAULT uuid_generate_v4(),
+    "refKey" text NOT NULL UNIQUE,
+    "teamsOrgID" uuid REFERENCES orgs (id) ON DELETE CASCADE,
+    scope text NOT NULL,
+    "teamID" text,
+    "channelID" text,
+    "userAadID" text,
+    "conversationID" text NOT NULL,
+    "serviceUrl" text NOT NULL,
+    "tenantID" text
+);
 
 -- ----------------------------------------------------------------------------
 -- ----------------------------------------------------------------------------
@@ -672,9 +748,12 @@ CREATE TABLE messages (
     "metadata" jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (NOT "metadata" @? '$.*.type() ? (@ != "string" && @ != "number" && @ != "boolean")'),
     "extraClassnames" text,
     "contentTsVector" tsvector GENERATED ALWAYS AS (to_tsvector('english', jsonb_path_query_array(content, 'strict $.**.text'))) STORED,
-    "skipLinkPreviews" boolean NOT NULL DEFAULT FALSE
-
+    "skipLinkPreviews" boolean NOT NULL DEFAULT FALSE,
+    "importedTeamsChannelID" text,
+    "importedTeamsMessageID" text,
+    "importedTeamsRootMessageID" text,
     CHECK (num_nulls ("importedSlackChannelID", "importedSlackMessageTS", "importedSlackMessageType") IN (0, 3)),
+    CHECK (num_nulls ("importedTeamsChannelID", "importedTeamsMessageID", "importedTeamsRootMessageID") IN (0, 3)),
 
     -- the "id" on its own is unique in this table, of course, but by adding
     -- the following UNIQUE constraint, we can reference this table by
@@ -691,6 +770,9 @@ CREATE TABLE messages (
 CREATE UNIQUE INDEX thread_messages_imported_slack ON messages
     USING btree ( "orgID", "threadID", "importedSlackChannelID", "importedSlackMessageTS")
     WHERE "importedSlackChannelID" IS NOT NULL;
+CREATE UNIQUE INDEX thread_messages_imported_teams ON messages
+    USING btree ( "orgID", "threadID", "importedTeamsChannelID", "importedTeamsMessageID")
+    WHERE "importedTeamsChannelID" IS NOT NULL;
 CREATE INDEX ON messages ("threadID", "timestamp");
 CREATE INDEX ON messages ("orgID", "sourceID");
 CREATE INDEX ON messages ("sourceID");

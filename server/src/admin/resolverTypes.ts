@@ -378,7 +378,9 @@ export type UserWithOrgDetails = {
   metadata: M['Metadata'];
   linkedUserID: Maybe<M['UUID']>;
   canBeNotifiedOnSlack: M['Boolean'];
+  canBeNotifiedOnTeams: M['Boolean'];
   slackUserWithMatchingEmail: Maybe<M['UUID']>;
+  teamsUserWithMatchingEmail: Maybe<M['UUID']>;
 };
 
 export type PresenceLiveQueryInput = {
@@ -643,6 +645,7 @@ export type Organization = {
   joinedSlackChannels: Array<M['SlackChannelSchema']>;
   recentlyActiveThreads: Array<M['Thread']>;
   linkedOrganization: Maybe<M['LinkedOrganization']>;
+  linkedTeamsOrganization: Maybe<M['LinkedOrganization']>;
   metadata: M['Metadata'];
 };
 
@@ -2689,7 +2692,17 @@ type UserWithOrgDetailsResolver = {
     args: Record<string, never>,
     context: RequestContext,
   ) => M['Boolean'] | Promise<M['Boolean']>;
+  canBeNotifiedOnTeams: (
+    parent: M['UserWithOrgDetails'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => M['Boolean'] | Promise<M['Boolean']>;
   slackUserWithMatchingEmail: (
+    parent: M['UserWithOrgDetails'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => Maybe<M['UUID']> | Promise<Maybe<M['UUID']>>;
+  teamsUserWithMatchingEmail: (
     parent: M['UserWithOrgDetails'],
     args: Record<string, never>,
     context: RequestContext,
@@ -3398,6 +3411,11 @@ type OrganizationResolver = {
     context: RequestContext,
   ) => Array<M['Thread']> | Promise<Array<M['Thread']>>;
   linkedOrganization: (
+    parent: M['Organization'],
+    args: Record<string, never>,
+    context: RequestContext,
+  ) => Maybe<M['LinkedOrganization']> | Promise<Maybe<M['LinkedOrganization']>>;
+  linkedTeamsOrganization: (
     parent: M['Organization'],
     args: Record<string, never>,
     context: RequestContext,

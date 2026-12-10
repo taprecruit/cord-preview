@@ -9,13 +9,13 @@
 services:
   cord-redis:
     container_name: cord-redis
-    image: redis:6.0.5-alpine
+    image: public.ecr.aws/docker/library/redis:6.0.9-alpine
 
   # Creates Cord's role, database and the uuid-ossp extension on the shared
   # postgres, then exits.
   cord-db-init:
     container_name: cord-db-init
-    image: postgres:16
+    image: public.ecr.aws/docker/library/postgres:16
     environment:
       PGHOST: postgres
       PGUSER: root

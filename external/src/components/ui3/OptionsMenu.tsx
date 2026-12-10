@@ -18,12 +18,14 @@ import { usePreference } from 'external/src/effects/usePreference.ts';
 import { ENABLE_THREAD_DEBUG } from 'common/const/UserPreferenceKeys.ts';
 import { WithPopper } from 'external/src/components/ui3/WithPopper.tsx';
 import { SlackChannelsMenu } from 'external/src/components/ui3/SlackChannelsMenu.tsx';
+import { TeamsChannelsMenu } from 'external/src/components/ui3/TeamsChannelsMenu.tsx';
 import { useIsSlackConnected } from 'external/src/effects/useIsSlackConnected.ts';
 import * as classes from 'external/src/components/ui3/OptionsMenu.css.ts';
 
 type MenuTypes =
   | 'actionsMenu'
   | 'slackChannelSelectMenu'
+  | 'teamsChannelSelectMenu'
   | 'shareToEmailMenu'
   | null;
 
@@ -80,6 +82,9 @@ export const OptionsMenu = ({
                   showSlackChannelSelectMenu={() =>
                     setMenuToShow('slackChannelSelectMenu')
                   }
+                  showTeamsChannelSelectMenu={() =>
+                    setMenuToShow('teamsChannelSelectMenu')
+                  }
                   showShareToEmailMenu={() => setMenuToShow('shareToEmailMenu')}
                   markThreadAsRead={markThreadAsRead}
                   isSlackWorkspaceConnected={isOrgConnected}
@@ -119,6 +124,16 @@ export const OptionsMenu = ({
             className={classes.slackChannelSelectMenuContainer}
           >
             <SlackChannelsMenu
+              onBackButtonClick={() => setMenuToShow('actionsMenu')}
+              onClose={handleOnClose}
+              threadID={threadID}
+            />
+          </div>
+        );
+      case 'teamsChannelSelectMenu':
+        return (
+          <div key="teams-channel-menu">
+            <TeamsChannelsMenu
               onBackButtonClick={() => setMenuToShow('actionsMenu')}
               onClose={handleOnClose}
               threadID={threadID}

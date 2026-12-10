@@ -5,14 +5,49 @@ import type { UUID } from 'common/types/index.ts';
 import type { Viewer } from 'server/src/auth/index.ts';
 import { assertViewerHasOrgs } from 'server/src/auth/index.ts';
 import { LinkedOrgsEntity } from 'server/src/entity/linked_orgs/LinkedOrgsEntity.ts';
+import { TeamsLinkedOrgEntity } from 'server/src/entity/teams_linked_org/TeamsLinkedOrgEntity.ts';
+import { TeamsUserLinkEntity } from 'server/src/entity/teams_user_link/TeamsUserLinkEntity.ts';
 
 export class LinkedOrgsLoader {
   viewer: Viewer;
   linkedSlackOrgIDDataloader: DataLoader<UUID, UUID | null>;
+  linkedTeamsOrgIDDataloader: DataLoader<UUID, UUID | null>;
+  teamsUserLinkDataloader: DataLoader<string, UUID | null>;
   allConnectedOrgIDsPromise: Promise<UUID[]> | null = null;
 
   constructor(viewer: Viewer, cache = false) {
     this.viewer = viewer;
+    this.linkedTeamsOrgIDDataloader = new DataLoader(
+      async (sourceOrgIDs) => {
+        const links = await TeamsLinkedOrgEntity.findAll({
+          where: { sourceOrgID: unique(sourceOrgIDs) },
+        });
+        const index = new Map(
+          links.map((link) => [link.sourceOrgID, link.teamsOrgID]),
+        );
+        return sourceOrgIDs.map((id) => index.get(id) ?? null);
+      },
+      { cache },
+    );
+    this.teamsUserLinkDataloader = new DataLoader(
+      async (keys) => {
+        const pairs = keys.map((key) => {
+          const [sourceUserID, sourceOrgID] = key.split('/');
+          return { sourceUserID, sourceOrgID };
+        });
+        const links = await TeamsUserLinkEntity.findAll({
+          where: { [Op.or]: pairs },
+        });
+        const index = new Map(
+          links.map((link) => [
+            `${link.sourceUserID}/${link.sourceOrgID}`,
+            link.teamsUserID,
+          ]),
+        );
+        return keys.map((key) => index.get(key) ?? null);
+      },
+      { cache },
+    );
     this.linkedSlackOrgIDDataloader = new DataLoader(
       async (sourceOrgIDs) => {
         const uniqOrgIDs = unique(sourceOrgIDs);
@@ -36,6 +71,16 @@ export class LinkedOrgsLoader {
 
   async getConnectedSlackOrgID(orgID: UUID) {
     return await this.linkedSlackOrgIDDataloader.load(orgID);
+  }
+
+  async getConnectedTeamsOrgID(orgID: UUID) {
+    return await this.linkedTeamsOrgIDDataloader.load(orgID);
+  }
+
+  async getTeamsLinkedUserID(sourceUserID: UUID, sourceOrgID: UUID) {
+    return await this.teamsUserLinkDataloader.load(
+      `${sourceUserID}/${sourceOrgID}`,
+    );
   }
 
   private async getAllConnectedOrgIDsImpl(): Promise<UUID[]> {
@@ -84,6 +129,8 @@ export class LinkedOrgsLoader {
 
   clearAll() {
     this.linkedSlackOrgIDDataloader.clearAll();
+    this.linkedTeamsOrgIDDataloader.clearAll();
+    this.teamsUserLinkDataloader.clearAll();
     this.allConnectedOrgIDsPromise = null;
   }
 }

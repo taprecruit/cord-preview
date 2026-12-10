@@ -47,7 +47,9 @@ describe('Platform list users API: /v1/client/user', () => {
 
   test("Get user that doesn't exist", async () => {
     const { statusCode, body } = await apiCall()
-      .get(`/v1/client/user/keyser-söze`)
+      // Non-ASCII has to be percent-encoded: recent Node versions reject a raw
+      // one in the request line with a 400.
+      .get(`/v1/client/user/${encodeURIComponent('keyser-söze')}`)
       .set('Authorization', `Bearer ${clientAuthToken}`);
 
     expect(statusCode).not.toBe(200);

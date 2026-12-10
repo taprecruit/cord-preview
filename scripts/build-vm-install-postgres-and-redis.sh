@@ -33,4 +33,4 @@ docker run --name=cord-testing-postgres \
 docker run --name=cord-testing-redis \
   --restart unless-stopped --detach \
   --publish 6379:6379 \
-  redis:alpine
+  public.ecr.aws/docker/library/redis:alpine

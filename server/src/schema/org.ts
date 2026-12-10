@@ -58,6 +58,7 @@ export const orgResolver: Resolvers['Organization'] = {
     return await context.loaders.threadLoader.loadThreads(ids);
   },
   linkedOrganization: async (org) => await org.getLinkedOrg(),
+  linkedTeamsOrganization: async (org) => await org.loadLinkedTeamsOrg(),
   imageURL: deprecatedFunction(() => null, 'graphql: org.imageURL'),
 };
 

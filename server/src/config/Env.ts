@@ -73,6 +73,12 @@ export default magicEnv(process.env, {
   SLACK_INTERNAL_SIGNING_SECRET: required,
   SLACK_CUSTOMER_UPDATES_BOT_TOKEN: required,
 
+  // JobNav Comments Teams bot. Optional so a deploy without these still boots.
+  // Each deployment's config sets this one Entra app. There is no dev/prod pair
+  // in code and no fallback to a hardcoded id.
+  TEAMS_APP_ID: optional,
+  TEAMS_APP_CLIENT_SECRET: optional,
+
   // S3 Bucket File storage
   S3_ACCESS_KEY_ID: optional,
   S3_ACCESS_KEY_SECRET: optional,

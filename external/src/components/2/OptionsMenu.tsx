@@ -6,6 +6,7 @@ import { useCordTranslation } from '@cord-sdk/react';
 import { ThreadActions } from 'external/src/components/2/ThreadActions.tsx';
 import type { UUID } from 'common/types/index.ts';
 import { SlackChannelSelectMenu2 } from 'external/src/components/2/SlackChannelSelectMenu2.tsx';
+import { TeamsChannelSelect2 } from 'external/src/components/2/TeamsChannelSelect2.tsx';
 import { Box2 } from 'external/src/components/ui2/Box2.tsx';
 import { BoxWithPopper2 } from 'external/src/components/ui2/BoxWithPopper2.tsx';
 import { ShareToEmailMenu2 } from 'external/src/components/ShareToEmailMenu2.tsx';
@@ -46,6 +47,7 @@ const useStyles = createUseStyles({
 type MenuTypes =
   | 'actionsMenu'
   | 'slackChannelSelectMenu'
+  | 'teamsChannelSelectMenu'
   | 'shareToEmailMenu'
   | null;
 
@@ -104,6 +106,9 @@ export const OptionsMenu = memo(
                       showSlackChannelSelectMenu={() =>
                         setMenuToShow('slackChannelSelectMenu')
                       }
+                      showTeamsChannelSelectMenu={() =>
+                        setMenuToShow('teamsChannelSelectMenu')
+                      }
                       showShareToEmailMenu={() =>
                         setMenuToShow('shareToEmailMenu')
                       }
@@ -146,6 +151,16 @@ export const OptionsMenu = memo(
                 className={classes.slackChannelSelectMenuContainer}
               >
                 <SlackChannelSelectMenu2
+                  onBackButtonClick={() => setMenuToShow('actionsMenu')}
+                  onClose={handleOnClose}
+                  threadID={threadID}
+                />
+              </Box2>
+            );
+          case 'teamsChannelSelectMenu':
+            return (
+              <Box2 key="teams-channel-select-menu">
+                <TeamsChannelSelect2
                   onBackButtonClick={() => setMenuToShow('actionsMenu')}
                   onClose={handleOnClose}
                   threadID={threadID}

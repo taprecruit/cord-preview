@@ -28,6 +28,6 @@ services:
         'full_page_writes=off',
       ]
   redis:
-    image: 'redis:6.0.5-alpine'
+    image: 'public.ecr.aws/docker/library/redis:6.0.9-alpine'
     ports:
       - '127.0.0.1:6379:6379'

@@ -1,4 +1,4 @@
-FROM postgres:12-alpine
+FROM public.ecr.aws/docker/library/postgres:12-alpine
 
 COPY setup-cord.sh /docker-entrypoint-initdb.d/
 
