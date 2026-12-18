@@ -29,6 +29,12 @@ export default magicEnv(process.env, {
   POSTGRES_PASSWORD: required,
   POSTGRES_DB: required,
 
+  // Size of the Sequelize connection pool of each server process. Every process
+  // (cluster master, each API worker, the async worker) holds its own pool, so
+  // the connections a deployment needs are roughly processes * pool size.
+  POSTGRES_POOL_MAX: defaultValue('50'),
+  POSTGRES_POOL_MIN: defaultValue('50'),
+
   // PostgreSQL read-only server, if there is one (user/password/db setting same
   // as above)
   POSTGRES_READ_HOST: optional,

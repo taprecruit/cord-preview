@@ -138,6 +138,20 @@ const _waitingConnectionsMetric = Gauge({
 
 const acquireStarts = new WeakMap<object, number>();
 
+const poolMax = parsePoolSize('POSTGRES_POOL_MAX', env.POSTGRES_POOL_MAX, 1);
+const poolMin = Math.min(
+  parsePoolSize('POSTGRES_POOL_MIN', env.POSTGRES_POOL_MIN, 0),
+  poolMax,
+);
+
+function parsePoolSize(name: string, value: string, minimum: number) {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < minimum) {
+    throw new Error(`${name} must be an integer >= ${minimum}, got '${value}'`);
+  }
+  return parsed;
+}
+
 const apiSequelizeOptions: SequelizeOptions = {
   dialect: 'postgres',
   host: POSTGRES_HOST,
@@ -261,10 +275,10 @@ const apiSequelizeOptions: SequelizeOptions = {
   },
   pool: {
     // Maximum number of connection in pool
-    max: 50,
+    max: poolMax,
 
     // Minimum number of connection in pool
-    min: 50,
+    min: poolMin,
 
     // The number of times a connection can be used before discarding it for a
     // replacement
@@ -389,7 +403,7 @@ function getSequelizeOptions(
         ...apiSequelizeOptions,
         pool: {
           ...apiSequelizeOptions.pool,
-          max: 20,
+          max: Math.min(20, poolMax),
           min: 0,
         },
       };
